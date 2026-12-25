@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OpinionRanking" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/key</item>
+        <item name="colorOnPrimary">@color/on_key</item>
+        <item name="colorSurface">@color/card</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">@color/fill</item>
+        <item name="colorOnSurfaceVariant">@color/text_quiet</item>
+        <item name="colorOutline">@color/text_faint</item>
+        <item name="android:colorBackground">@color/ground</item>
+        <item name="colorOnBackground">@color/text_primary</item>
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

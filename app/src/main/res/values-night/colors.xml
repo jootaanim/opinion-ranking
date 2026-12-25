@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 다크 모드 -->
+    <color name="ground">#101114</color>
+    <color name="card">#1B1D22</color>
+    <color name="fill">#22252B</color>
+    <color name="text_primary">#F4F5F7</color>
+    <color name="text_quiet">#B6BAC4</color>
+    <color name="text_faint">#7E8490</color>
+    <color name="key">#F4F5F7</color>
+    <color name="on_key">#111214</color>
+    <color name="amber">#F0B35A</color>
+
+    <color name="outlet_chosun">#F0655C</color>
+    <color name="outlet_joongang">#7AA5FF</color>
+    <color name="outlet_donga">#4FC4C6</color>
+    <color name="outlet_khan">#B18CF0</color>
+    <color name="outlet_hani">#5CC287</color>
+    <color name="outlet_other">#B6BAC4</color>
+    <color name="badge_text">#101114</color>
+
+    <color name="icon_bg">#12233F</color>
+</resources>

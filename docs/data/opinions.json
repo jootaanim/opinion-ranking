@@ -1,6 +1,6 @@
 {
-  "updated_at": 1798197875,
-  "updated_at_kst": "2026-12-25 20:24",
+  "updated_at": 1798198375,
+  "updated_at_kst": "2026-12-25 20:32",
   "categories": [
     {
       "key": "politics",
@@ -36,7 +36,7 @@
         "culture": 10,
         "column": 10
       },
-      "updated_at": 1798197875,
+      "updated_at": 1798198375,
       "status": "ok"
     },
     {
@@ -52,7 +52,7 @@
         "column": 10
       },
       "updated_at": 1798197875,
-      "status": "ok"
+      "status": "stale"
     },
     {
       "key": "donga",
@@ -66,7 +66,7 @@
         "culture": 10,
         "column": 10
       },
-      "updated_at": 1798197875,
+      "updated_at": 1798198375,
       "status": "ok"
     },
     {
@@ -81,7 +81,7 @@
         "culture": 10,
         "column": 10
       },
-      "updated_at": 1798197875,
+      "updated_at": 1798198375,
       "status": "ok"
     },
     {
@@ -96,7 +96,7 @@
         "culture": 10,
         "column": 10
       },
-      "updated_at": 1798197875,
+      "updated_at": 1798198375,
       "status": "ok"
     }
   ],
@@ -144,74 +144,18 @@
       "published_date": "2026-12-25"
     },
     {
-      "id": "chosun-ce3db93977",
+      "id": "chosun-5e8b36ee7b",
       "source": "chosun",
       "source_name": "조선일보",
       "source_short": "조선",
       "category": "politics",
       "rank": 4,
       "type": "기사",
-      "title": "‘유사시 미군 60만 지원’... 전작권 전환 땐 보장 없다",
-      "url": "https://www.chosun.com/politics/diplomacy-defense/2026/12/24/DCXXEZFPLBEDHMEP2CBEG6EZMU/",
-      "author": "",
-      "rank_type": "인기",
-      "published_date": "2026-12-24"
-    },
-    {
-      "id": "chosun-5e8b36ee7b",
-      "source": "chosun",
-      "source_name": "조선일보",
-      "source_short": "조선",
-      "category": "politics",
-      "rank": 5,
-      "type": "기사",
-      "title": "민주당, 이전 반대하는 한은 겨냥... “지방에 대한 천박한 인식 드러내”",
+      "title": "민주당, 이전 반대하는 한은 때리기... “지방에 대한 천박한 인식 드러내”",
       "url": "https://www.chosun.com/politics/assembly/2026/12/25/BKSVLBLZJZHRROBG7QAVQ2ERWI/",
       "author": "",
       "rank_type": "인기",
       "published_date": "2026-12-25"
-    },
-    {
-      "id": "chosun-ae506c7aa8",
-      "source": "chosun",
-      "source_name": "조선일보",
-      "source_short": "조선",
-      "category": "politics",
-      "rank": 6,
-      "type": "기사",
-      "title": "與 탄핵소추단, 직접 청년과 만난다...“29일 수원서 만날 것”",
-      "url": "https://www.chosun.com/politics/assembly/2026/12/25/CQMXBYDINJE5VJE5DDHSD76Z7Y/",
-      "author": "",
-      "rank_type": "인기",
-      "published_date": "2026-12-25"
-    },
-    {
-      "id": "chosun-88185ce343",
-      "source": "chosun",
-      "source_name": "조선일보",
-      "source_short": "조선",
-      "category": "politics",
-      "rank": 7,
-      "type": "기사",
-      "title": "배현진 ‘당원권 정지’ 무효 판결… 장동혁의 징계 정치, 법원서 스톱",
-      "url": "https://www.chosun.com/politics/assembly/2026/12/25/WILI562U4FGG3DWURI2WRD2U2I/",
-      "author": "",
-      "rank_type": "인기",
-      "published_date": "2026-12-25"
-    },
-    {
-      "id": "chosun-b1f4e91f6d",
-      "source": "chosun",
-      "source_name": "조선일보",
-      "source_short": "조선",
-      "category": "politics",
-      "rank": 8,
-      "type": "기사",
-      "title": "김의겸, 대학생 집회행렬에 “민주당 싫은 정서 축적돼...조희대는 핑계고 빌미”",
-      "url": "https://www.chosun.com/politics/assembly/2026/12/24/PYA7FT5QUJGMTNY62M4H6CMHTA/",
-      "author": "",
-      "rank_type": "인기",
-      "published_date": "2026-12-24"
     },
     {
       "id": "chosun-75155847e2",
@@ -219,7 +163,7 @@
       "source_name": "조선일보",
       "source_short": "조선",
       "category": "politics",
-      "rank": 9,
+      "rank": 5,
       "type": "기사",
       "title": "“가장 우울한 크리스마스” 장동혁 이틀째 탄핵규탄 도보행진",
       "url": "https://www.chosun.com/politics/assembly/2026/12/25/5LOGLXJULJEXXK4ST2DM7WV6PE/",
@@ -228,18 +172,74 @@
       "published_date": "2026-12-25"
     },
     {
-      "id": "chosun-0f021351ce",
+      "id": "chosun-ce3db93977",
+      "source": "chosun",
+      "source_name": "조선일보",
+      "source_short": "조선",
+      "category": "politics",
+      "rank": 6,
+      "type": "기사",
+      "title": "‘유사시 미군 60만 지원’... 전작권 전환 땐 보장 없다",
+      "url": "https://www.chosun.com/politics/diplomacy-defense/2026/12/24/DCXXEZFPLBEDHMEP2CBEG6EZMU/",
+      "author": "",
+      "rank_type": "인기",
+      "published_date": "2026-12-24"
+    },
+    {
+      "id": "chosun-ae506c7aa8",
+      "source": "chosun",
+      "source_name": "조선일보",
+      "source_short": "조선",
+      "category": "politics",
+      "rank": 7,
+      "type": "기사",
+      "title": "與 탄핵소추단, 직접 청년과 만난다...“29일 수원서 만날 것”",
+      "url": "https://www.chosun.com/politics/assembly/2026/12/25/CQMXBYDINJE5VJE5DDHSD76Z7Y/",
+      "author": "",
+      "rank_type": "인기",
+      "published_date": "2026-12-25"
+    },
+    {
+      "id": "chosun-c42284ea3f",
+      "source": "chosun",
+      "source_name": "조선일보",
+      "source_short": "조선",
+      "category": "politics",
+      "rank": 8,
+      "type": "기사",
+      "title": "전작권 돌려받은 뒤에도 美 핵우산은 펼쳐질까",
+      "url": "https://www.chosun.com/politics/north_korea/2026/12/25/PBCFXCDAF5GB3FVWEQI6G6ERSQ/",
+      "author": "",
+      "rank_type": "인기",
+      "published_date": "2026-12-25"
+    },
+    {
+      "id": "chosun-adf32563b2",
+      "source": "chosun",
+      "source_name": "조선일보",
+      "source_short": "조선",
+      "category": "politics",
+      "rank": 9,
+      "type": "기사",
+      "title": "배현진 ‘당원권 징계’ 무효... 장동혁 ‘윤리위 정치’ 타격",
+      "url": "https://www.chosun.com/politics/assembly/2026/12/24/B3NQQFUWVVEQZKPPCNMZIXMK2Y/",
+      "author": "",
+      "rank_type": "인기",
+      "published_date": "2026-12-24"
+    },
+    {
+      "id": "chosun-604adfff68",
       "source": "chosun",
       "source_name": "조선일보",
       "source_short": "조선",
       "category": "politics",
       "rank": 10,
       "type": "기사",
-      "title": "北 자극할까봐… 軍 “애기봉 트리, 야외 점등식 안 된다”",
-      "url": "https://www.chosun.com/politics/diplomacy-defense/2026/12/25/GR5VRYAS25DBHEDTVQGEHGXHGM/",
+      "title": "김어준 “청년 말 들을 필요 없다”... 김민석 형 “美의 뒷배공작 의심”",
+      "url": "https://www.chosun.com/politics/assembly/2026/12/24/MKKPM5YBX5CATHPROJLY4JDOXY/",
       "author": "",
       "rank_type": "인기",
-      "published_date": "2026-12-25"
+      "published_date": "2026-12-24"
     },
     {
       "id": "chosun-41e8e44577",
@@ -1516,29 +1516,29 @@
       "published_date": "2026-12-25"
     },
     {
-      "id": "donga-958f479f12",
+      "id": "donga-70e7bf7ffc",
       "source": "donga",
       "source_name": "동아일보",
       "source_short": "동아",
       "category": "politics",
       "rank": 2,
       "type": "기사",
-      "title": "탄핵소추단 “조희대 말한 ‘강경한 성명서’, 노경필은 자료 없다고”",
-      "url": "https://www.donga.com/news/Politics/article/all/20261225/135265764/1",
+      "title": "장동혁 “가장 우울한 크리스마스”…국힘은 ‘배현진 승소’ 내홍 격화",
+      "url": "https://www.donga.com/news/Politics/article/all/20261225/135266589/1",
       "author": "",
       "rank_type": "인기",
       "published_date": "2026-12-25"
     },
     {
-      "id": "donga-70e7bf7ffc",
+      "id": "donga-958f479f12",
       "source": "donga",
       "source_name": "동아일보",
       "source_short": "동아",
       "category": "politics",
       "rank": 3,
       "type": "기사",
-      "title": "장동혁 “가장 우울한 크리스마스”…국힘은 ‘배현진 승소’ 내홍 격화",
-      "url": "https://www.donga.com/news/Politics/article/all/20261225/135266589/1",
+      "title": "탄핵소추단 “조희대 말한 ‘강경한 성명서’, 노경필은 자료 없다고”",
+      "url": "https://www.donga.com/news/Politics/article/all/20261225/135265764/1",
       "author": "",
       "rank_type": "인기",
       "published_date": "2026-12-25"
@@ -2104,30 +2104,30 @@
       "published_date": "2026-12-24"
     },
     {
-      "id": "donga-3f508f9d6a",
+      "id": "donga-9e90f126bf",
       "source": "donga",
       "source_name": "동아일보",
       "source_short": "동아",
       "category": "column",
       "rank": 4,
       "type": "칼럼",
-      "title": "앞 물결의 자리[이준식의 한시 한 수]〈399〉",
-      "url": "https://www.donga.com/news/Opinion/article/all/20261224/135264824/2",
-      "author": "",
+      "title": "[횡설수설/장원재]AI 안경 쓰고 6번 합격",
+      "url": "https://www.donga.com/news/Opinion/article/all/20261224/135264840/2",
+      "author": "장원재",
       "rank_type": "인기",
       "published_date": "2026-12-24"
     },
     {
-      "id": "donga-9e90f126bf",
+      "id": "donga-2b4cabeb12",
       "source": "donga",
       "source_name": "동아일보",
       "source_short": "동아",
       "category": "column",
       "rank": 5,
-      "type": "칼럼",
-      "title": "[횡설수설/장원재]AI 안경 쓰고 6번 합격",
-      "url": "https://www.donga.com/news/Opinion/article/all/20261224/135264840/2",
-      "author": "장원재",
+      "type": "사설",
+      "title": "[사설]자산 격차에 AI 격차까지… 미래 위협하는 양극화 시한폭탄",
+      "url": "https://www.donga.com/news/Opinion/article/all/20261224/135264827/2",
+      "author": "",
       "rank_type": "인기",
       "published_date": "2026-12-24"
     },
@@ -2230,29 +2230,29 @@
       "published_date": "2026-12-25"
     },
     {
-      "id": "khan-430431af2b",
+      "id": "khan-7490381ce5",
       "source": "khan",
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "politics",
       "rank": 3,
       "type": "기사",
-      "title": "장동혁, 성탄절에도 ‘조희대 탄핵 기각’ 도보 투쟁…당내 시선은 한동훈 가처분 결과에",
-      "url": "https://www.khan.co.kr/article/202612251709001",
+      "title": "하이브리드 감면 끝, 전기차도 깎인다…친환경차 ‘세제 혜택’ 새해부터 뚝",
+      "url": "https://www.khan.co.kr/article/202612250600001",
       "author": "",
       "rank_type": "실시간",
       "published_date": "2026-12-25"
     },
     {
-      "id": "khan-7490381ce5",
+      "id": "khan-430431af2b",
       "source": "khan",
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "politics",
       "rank": 4,
       "type": "기사",
-      "title": "하이브리드 감면 끝, 전기차도 깎인다…친환경차 ‘세제 혜택’ 새해부터 뚝",
-      "url": "https://www.khan.co.kr/article/202612250600001",
+      "title": "장동혁, 성탄절에도 ‘조희대 탄핵 기각’ 도보 투쟁…당내 시선은 한동훈 가처분 결과에",
+      "url": "https://www.khan.co.kr/article/202612251709001",
       "author": "",
       "rank_type": "실시간",
       "published_date": "2026-12-25"
@@ -2272,29 +2272,15 @@
       "published_date": "2026-12-25"
     },
     {
-      "id": "khan-cc65708341",
+      "id": "khan-57fbf26d0f",
       "source": "khan",
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "politics",
       "rank": 6,
       "type": "기사",
-      "title": "‘떠나거나 혹은 내쳐지거나’…전직 당대표 모임엔 3명뿐",
-      "url": "https://www.khan.co.kr/article/202612242122005",
-      "author": "",
-      "rank_type": "실시간",
-      "published_date": "2026-12-24"
-    },
-    {
-      "id": "khan-c89725b009",
-      "source": "khan",
-      "source_name": "경향신문",
-      "source_short": "경향",
-      "category": "politics",
-      "rank": 7,
-      "type": "기사",
-      "title": "민주당 이개호 의원 “조희대 따위 지키기 위해 나서는 건 전남대 학생답지 못해”",
-      "url": "https://www.khan.co.kr/article/202612242048001",
+      "title": "이 대통령, 새해 연하장 발송…“더 치열하게 임하고 세심히 살피겠다”",
+      "url": "https://www.khan.co.kr/article/202612240934001",
       "author": "",
       "rank_type": "실시간",
       "published_date": "2026-12-24"
@@ -2305,7 +2291,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "politics",
-      "rank": 8,
+      "rank": 7,
       "type": "기사",
       "title": "이 대통령 부부, 성탄절 맞아 명동성당·새문안교회서 미사와 예배···“국민 평안·화합 기원”",
       "url": "https://www.khan.co.kr/article/202612251822001/",
@@ -2319,7 +2305,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "politics",
-      "rank": 9,
+      "rank": 8,
       "type": "기사",
       "title": "한성숙, 송파구 화재에 “가용 소방력·장비 총동원” 긴급지시",
       "url": "https://www.khan.co.kr/article/202612251735001/",
@@ -2333,11 +2319,25 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "politics",
-      "rank": 10,
+      "rank": 9,
       "type": "기사",
       "title": "장동혁, 성탄절에도 ‘조희대 탄핵 기각’ 도보 투쟁…당내 시선은 한동훈 가처분 결과에",
       "url": "https://www.khan.co.kr/article/202612251709001/",
       "author": "박순봉 기자",
+      "rank_type": "최신",
+      "published_date": "2026-12-25"
+    },
+    {
+      "id": "khan-6ddd3408d0",
+      "source": "khan",
+      "source_name": "경향신문",
+      "source_short": "경향",
+      "category": "politics",
+      "rank": 10,
+      "type": "기사",
+      "title": "임웅순, 미국 이어 일본 외교수장과 첫 통화…중국 왕이와 내년 1월 통화 조율",
+      "url": "https://www.khan.co.kr/article/202612251641001/",
+      "author": "강연주 기자",
       "rank_type": "최신",
       "published_date": "2026-12-25"
     },
@@ -2510,29 +2510,29 @@
       "published_date": "2026-12-25"
     },
     {
-      "id": "khan-6c08d3f96f",
+      "id": "khan-0add547bdd",
       "source": "khan",
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
       "rank": 3,
       "type": "기사",
-      "title": "성탄절 해운대서 택시 충돌 사고…일가족·외국인 등 8명 부상",
-      "url": "https://www.khan.co.kr/article/202612251836011",
+      "title": "“조희대 12·3 성명 ‘없다고 들어’”…국회 탄핵소추단, 노경필 발언 헌재에 증거로 낸다",
+      "url": "https://www.khan.co.kr/article/202612251139001",
       "author": "",
       "rank_type": "실시간",
       "published_date": "2026-12-25"
     },
     {
-      "id": "khan-0add547bdd",
+      "id": "khan-6c08d3f96f",
       "source": "khan",
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
       "rank": 4,
       "type": "기사",
-      "title": "“조희대 12·3 성명 ‘없다고 들어’”…국회 탄핵소추단, 노경필 발언 헌재에 증거로 낸다",
-      "url": "https://www.khan.co.kr/article/202612251139001",
+      "title": "성탄절 해운대서 택시 충돌 사고…일가족·외국인 등 8명 부상",
+      "url": "https://www.khan.co.kr/article/202612251836011",
       "author": "",
       "rank_type": "실시간",
       "published_date": "2026-12-25"

@@ -348,7 +348,7 @@ class MainActivity : AppCompatActivity() {
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
             setPadding(dp(16f), dp(6f), dp(16f), dp(110f))
         }
-        swipeRefresh.addView(popularRecycler, android.view.ViewGroup.LayoutParams(MATCH, MATCH))
+        swipeRefresh.addView(popularRecycler, FrameLayout.LayoutParams(MATCH, MATCH))
         popularContainer.addView(swipeRefresh)
 
         popularAdapter = PopularAdapter(

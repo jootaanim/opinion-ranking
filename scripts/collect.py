@@ -595,13 +595,16 @@ def fetch_chosun():
             errors[category] = f"{type(e).__name__}: {e}"[:160]
             continue
         rss_url = rss_by_cat.get(category)
-        if len(items) < PER_BUCKET and rss_url and pages.get(rss_url):
-            try:
-                seen = seen_from(items)
-                for it in parse_chosun_rss(pages[rss_url], category):
-                    dedupe_add(items, seen, it, PER_BUCKET)
-            except Exception as e:  # noqa: BLE001
-                errors["rss_" + category] = f"{type(e).__name__}: {e}"[:160]
+        if len(items) < PER_BUCKET and rss_url:
+            if not pages.get(rss_url):
+                errors["rss_" + category] = "RSS 요청 실패"
+            else:
+                try:
+                    seen = seen_from(items)
+                    for it in parse_chosun_rss(pages[rss_url], category):
+                        dedupe_add(items, seen, it, PER_BUCKET)
+                except Exception as e:  # noqa: BLE001
+                    errors["rss_" + category] = f"{type(e).__name__}: {e}"[:160]
         cats[category] = items
     return cats, errors
 
@@ -837,8 +840,7 @@ def parse_donga_rss(xml_text, category, section_seg, limit=PER_BUCKET):
 
 def fetch_donga():
     rss_by_cat = {c: (u, seg) for c, u, seg in DONGA_RSS}
-    urls = [DONGA_DAILY, DONGA_WEEKLY] + [u for _, u, _ in DONGA_RSS]
-    pages = parallel_get(urls, max_workers=7)
+    pages = parallel_get([DONGA_DAILY, DONGA_WEEKLY], timeout=20, max_workers=2)
     daily_html = pages.get(DONGA_DAILY)
     weekly_html = pages.get(DONGA_WEEKLY)
     cats, errors = {}, {}
@@ -846,6 +848,7 @@ def fetch_donga():
     weekly = parse_donga_trend(weekly_html) if weekly_html else {k: [] for k in CAT_KEYS}
     if not daily_html and not weekly_html:
         return {}, {k: "트렌드뉴스 페이지 요청 실패" for k in CAT_KEYS}
+    rss_cache = {}
     for cat in CAT_KEYS:
         items, seen = [], set()
         for it in daily.get(cat) or []:
@@ -857,12 +860,22 @@ def fetch_donga():
             w["rank_type"] = "주간"
             dedupe_add(items, seen, w, PER_BUCKET)
         rss_url, seg = rss_by_cat[cat]
-        if len(items) < PER_BUCKET and pages.get(rss_url):
-            try:
-                for it in parse_donga_rss(pages[rss_url], cat, seg):
-                    dedupe_add(items, seen, it, PER_BUCKET)
-            except Exception as e:  # noqa: BLE001
-                errors["rss_" + cat] = f"{type(e).__name__}: {e}"[:160]
+        if len(items) < PER_BUCKET:
+            # 동아일보 RSS는 한 호스트에 동시 요청을 몰아 보내면 간헐적으로 거절돼 순차적으로 받아 온다.
+            if rss_url not in rss_cache:
+                try:
+                    rss_cache[rss_url] = get_html(rss_url, timeout=15)
+                except Exception:  # noqa: BLE001
+                    rss_cache[rss_url] = None
+            xml_text = rss_cache[rss_url]
+            if not xml_text:
+                errors["rss_" + cat] = "RSS 요청 실패"
+            else:
+                try:
+                    for it in parse_donga_rss(xml_text, cat, seg):
+                        dedupe_add(items, seen, it, PER_BUCKET)
+                except Exception as e:  # noqa: BLE001
+                    errors["rss_" + cat] = f"{type(e).__name__}: {e}"[:160]
         cats[cat] = items
         if not items:
             errors[cat] = "일간·주간 트렌드뉴스에서 해당 분야 없음"
@@ -970,13 +983,16 @@ def fetch_hani():
             errors[category] = f"{type(e).__name__}: {e}"[:160]
             continue
         rss_url = rss_by_cat.get(category)
-        if len(items) < PER_BUCKET and rss_url and pages.get(rss_url):
-            try:
-                seen = seen_from(items)
-                for it in parse_hani_rss(pages[rss_url], category):
-                    dedupe_add(items, seen, it, PER_BUCKET)
-            except Exception as e:  # noqa: BLE001
-                errors["rss_" + category] = f"{type(e).__name__}: {e}"[:160]
+        if len(items) < PER_BUCKET and rss_url:
+            if not pages.get(rss_url):
+                errors["rss_" + category] = "RSS 요청 실패"
+            else:
+                try:
+                    seen = seen_from(items)
+                    for it in parse_hani_rss(pages[rss_url], category):
+                        dedupe_add(items, seen, it, PER_BUCKET)
+                except Exception as e:  # noqa: BLE001
+                    errors["rss_" + category] = f"{type(e).__name__}: {e}"[:160]
         cats[category] = items
     return cats, errors
 
@@ -1310,6 +1326,25 @@ def build_document(results, prev, now_epoch):
             if fresh_items:
                 chosen = fresh_items
                 slice_status_ok = True
+                # 보완(RSS·최신 목록)이 일시 실패해 20건을 못 채웠으면 직전 슬라이스의 '최신' 항목으로
+                # 중복 없이 채운다. 인기·주간·실시간 같은 공식 순위는 직전 값으로 채우지 않는다.
+                if len(fresh_items) < PER_BUCKET:
+                    rss_err = errors.get("rss_" + cat)
+                    if rss_err:
+                        warnings.append(
+                            f"{name} {cat_name} 보완 소스 일부 실패 — 직전 '최신' 항목으로 보충 ({rss_err})"
+                        )
+                    prev_slice = prev_slices.get((key, cat), [])
+                    if prev_slice:
+                        seen = seen_from(chosen)
+                        for it in prev_slice:
+                            if len(chosen) >= PER_BUCKET:
+                                break
+                            if not isinstance(it, dict) or (it.get("rank_type") or "") != "최신":
+                                continue
+                            if not (it.get("url") or "").startswith("http") or not it.get("title"):
+                                continue
+                            dedupe_add(chosen, seen, dict(it), PER_BUCKET)
             else:
                 prev_slice = prev_slices.get((key, cat), [])
                 if prev_slice:

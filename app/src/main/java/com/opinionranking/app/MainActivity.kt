@@ -199,7 +199,7 @@ class MainActivity : AppCompatActivity() {
         }
         header.addView(titleRow)
 
-        val title = styledText("오늘의 사설·칼럼", 23f, col(R.color.text_primary), true).apply {
+        val title = styledText("신문 집합소", 23f, col(R.color.text_primary), true).apply {
             letterSpacing = -0.045f
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f)
             layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)

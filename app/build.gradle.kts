@@ -1,9 +1,32 @@
+import java.io.File
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// 고정 업로드 서명 키 — 키 파일(.jks)과 비밀번호는 저장소에 커밋하지 않고
+// 로컬 파일(RELEASE_SIGNING_PROPERTIES)이나 환경 변수로만 주입한다.
+// Android Studio에서 바로 빌드할 수 있게 ~/.gradle/gradle.properties의 RELEASE_SIGNING_PROPERTIES도 읽는다.
+val releaseProps = Properties().apply {
+    val path = System.getenv("RELEASE_SIGNING_PROPERTIES")
+        ?: (project.findProperty("RELEASE_SIGNING_PROPERTIES") as String?)
+    if (!path.isNullOrBlank()) {
+        val f = File(path)
+        if (f.isFile) f.inputStream().use { load(it) }
+    }
+}
+fun signingValue(env: String, key: String): String =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: releaseProps.getProperty(key).orEmpty()
+
+val uploadKeystoreFile = File(signingValue("RELEASE_KEYSTORE_FILE", "KEYSTORE_FILE"))
+val uploadStorePassword = signingValue("RELEASE_KEYSTORE_PASSWORD", "KEYSTORE_PASSWORD")
+val uploadKeyAlias = signingValue("RELEASE_KEY_ALIAS", "KEY_ALIAS")
+val uploadKeyPassword = signingValue("RELEASE_KEY_PASSWORD", "KEY_PASSWORD")
+val hasUploadKey = uploadKeystoreFile.isFile && uploadStorePassword.isNotEmpty() &&
+    uploadKeyAlias.isNotEmpty() && uploadKeyPassword.isNotEmpty()
 
 android {
     namespace = "com.opinionranking.app"
@@ -14,17 +37,31 @@ android {
         applicationId = "com.opinionranking.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
+    }
+
+    signingConfigs {
+        if (hasUploadKey) {
+            create("upload") {
+                storeFile = uploadKeystoreFile
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
+            }
+        }
     }
 
     buildTypes {
         debug {
-            // 디버그 빌드는 기본 디버그 키로 서명한다(테스트 설치용).
+            // 로컬에 고정 업로드 키가 있으면 debug도 같은 키로 서명한다(업데이트·덮어 설치 일관성).
+            // 키가 없는 CI에서는 기본 디버그 키로 서명된다.
+            if (hasUploadKey) signingConfig = signingConfigs.getByName("upload")
         }
         release {
             isMinifyEnabled = false
-            // 릴리스 서명 키는 Play 스토어 등록 단계에서 추가한다(키를 저장소에 두지 않는다).
+            // 고정 업로드 키가 있을 때만 서명한다. 없으면 unsigned로 남는다(키를 저장소에 두지 않는다).
+            if (hasUploadKey) signingConfig = signingConfigs.getByName("upload")
         }
     }
     compileOptions {

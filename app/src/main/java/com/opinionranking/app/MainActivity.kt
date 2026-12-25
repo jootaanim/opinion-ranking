@@ -5,21 +5,29 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -27,8 +35,9 @@ import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.opinionranking.app.databinding.ActivityMainBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,44 +47,97 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityMainBinding
     private lateinit var repo: OpinionRepository
     private lateinit var readStore: ReadStore
-    private lateinit var adapter: OpinionAdapter
+    private lateinit var bookmarkStore: BookmarkStore
 
+    // 상태
     private var data: OpinionData? = null
+    private var tab = TAB_POPULAR
+    private var category = "politics"
     private var sourceFilter = "all"
     private var typeFilter = "all"
     private var query = ""
+    private var outletDetail: String? = null
+    private var savedMode = SAVED_BOOKMARKS
     private var loading = false
     private var refreshing = false
     private var fetching = false
     private var offline = false
 
-    private data class ChipOption(val key: String, val label: String, val dotColorRes: Int?)
+    // 공통 뷰
+    private lateinit var root: FrameLayout
+    private lateinit var headerSubDot: View
+    private lateinit var headerSub: TextView
+    private lateinit var themeButton: ImageButton
+    private lateinit var tabBar: LinearLayout
+    private val tabIcons = ArrayList<ImageView>()
+    private val tabLabels = ArrayList<TextView>()
 
-    private val sourceOptions = listOf(
-        ChipOption("all", "전체", null),
-        ChipOption("chosun", "조선", R.color.outlet_chosun),
-        ChipOption("joongang", "중앙", R.color.outlet_joongang),
-        ChipOption("donga", "동아", R.color.outlet_donga),
-        ChipOption("khan", "경향", R.color.outlet_khan),
-        ChipOption("hani", "한겨레", R.color.outlet_hani),
-    )
-    private val typeOptions = listOf(
-        ChipOption("all", "전체", null),
-        ChipOption("사설", "사설", null),
-        ChipOption("칼럼", "칼럼", null),
-    )
+    // 인기 탭
+    private lateinit var popularContainer: LinearLayout
+    private val catTabText = HashMap<String, TextView>()
+    private val catTabIndicator = HashMap<String, View>()
+    private lateinit var chipsRow: LinearLayout
+    private lateinit var miniFilterRow: LinearLayout
+    private lateinit var sectionTitle: TextView
+    private lateinit var sectionSub: TextView
+    private lateinit var swipeRefresh: SwipeRefreshLayout
+    private lateinit var popularRecycler: RecyclerView
+    private lateinit var popularAdapter: PopularAdapter
+
+    // 언론사 탭
+    private lateinit var outletContainer: FrameLayout
+    private lateinit var outletListPane: LinearLayout
+    private lateinit var outletDetailPane: LinearLayout
+    private lateinit var outletRecycler: RecyclerView
+    private lateinit var outletAdapter: OutletAdapter
+    private lateinit var outletDetailTitle: TextView
+    private lateinit var outletDetailSub: TextView
+    private lateinit var outletDetailRecycler: RecyclerView
+    private lateinit var outletDetailAdapter: OutletDetailAdapter
+
+    // 검색 탭
+    private lateinit var searchContainer: LinearLayout
+    private lateinit var searchInput: EditText
+    private lateinit var searchCount: TextView
+    private lateinit var searchRecycler: RecyclerView
+    private lateinit var searchAdapter: FlatAdapter
+    private lateinit var searchEmpty: TextView
+
+    // 저장 탭
+    private lateinit var savedContainer: LinearLayout
+    private lateinit var savedSegmentRow: LinearLayout
+    private lateinit var savedResetBtn: TextView
+    private lateinit var savedRecycler: RecyclerView
+    private lateinit var savedAdapter: FlatAdapter
+    private lateinit var savedEmpty: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(binding.root)
 
-        // 에지 투 에지: 상태 표시줄·내비게이션 바·키보드 인셋만큼 안쪽 여백을 준다.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+        repo = OpinionRepository(this)
+        readStore = ReadStore(this)
+        bookmarkStore = BookmarkStore(this)
+
+        root = FrameLayout(this).apply { setBackgroundColor(col(R.color.ground)) }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(content, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        buildHeader(content)
+
+        val tabsContainer = FrameLayout(this)
+        content.addView(tabsContainer, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        buildPopularContainer(tabsContainer)
+        buildOutletContainer(tabsContainer)
+        buildSearchContainer(tabsContainer)
+        buildSavedContainer(tabsContainer)
+        buildTabBar(root)
+
+        setContentView(root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
@@ -88,50 +150,602 @@ class MainActivity : AppCompatActivity() {
             )
             insets
         }
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !night
-            isAppearanceLightNavigationBars = !night
+            isAppearanceLightStatusBars = !isNight()
+            isAppearanceLightNavigationBars = !isNight()
         }
 
-        repo = OpinionRepository(this)
-        readStore = ReadStore(this)
-        adapter = OpinionAdapter(
+        savedInstanceState?.let { st ->
+            tab = st.getInt("tab", TAB_POPULAR)
+            category = st.getString("category", "politics") ?: "politics"
+            sourceFilter = st.getString("source", "all") ?: "all"
+            typeFilter = st.getString("type", "all") ?: "all"
+            query = st.getString("query", "") ?: ""
+            outletDetail = st.getString("outletDetail")
+            savedMode = st.getString("savedMode", SAVED_BOOKMARKS) ?: SAVED_BOOKMARKS
+            if (query.isNotEmpty()) searchInput.setText(query)
+        }
+
+        applyTabVisibility()
+        updateTabBar()
+        loadInitial()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("tab", tab)
+        outState.putString("category", category)
+        outState.putString("source", sourceFilter)
+        outState.putString("type", typeFilter)
+        outState.putString("query", query)
+        outState.putString("outletDetail", outletDetail)
+        outState.putString("savedMode", savedMode)
+    }
+
+    // ---------------------------------------------------------------------
+    // UI 구성 (토스 스타일)
+    // ---------------------------------------------------------------------
+
+    private fun buildHeader(parent: LinearLayout) {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20f), dp(4f), dp(20f), 0)
+        }
+        parent.addView(header, LinearLayout.LayoutParams(MATCH, WRAP))
+
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(titleRow)
+
+        val title = styledText("오늘의 사설·칼럼", 23f, col(R.color.text_primary), true).apply {
+            letterSpacing = -0.045f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f)
+            layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+        }
+        titleRow.addView(title)
+
+        val searchBtn = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_search_outline)
+            setColorFilter(col(R.color.text_secondary))
+            background = rippleBg(0x00000000, 20f, col(R.color.ripple))
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = getString(R.string.open_search)
+            layoutParams = LinearLayout.LayoutParams(dp(40f), dp(40f))
+            setOnClickListener { selectTab(TAB_SEARCH) }
+        }
+        titleRow.addView(searchBtn)
+
+        themeButton = ImageButton(this).apply {
+            setColorFilter(col(R.color.text_secondary))
+            background = rippleBg(0x00000000, 20f, col(R.color.ripple))
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = getString(R.string.theme_toggle)
+            layoutParams = LinearLayout.LayoutParams(dp(40f), dp(40f))
+            setOnClickListener { toggleTheme() }
+        }
+        titleRow.addView(themeButton)
+
+        val subRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(2f) }
+        }
+        headerSubDot = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(5f), dp(5f)).apply { marginEnd = dp(6f) }
+        }
+        subRow.addView(headerSubDot)
+        headerSub = styledText("", 12f, col(R.color.text_secondary), false).apply {
+            letterSpacing = -0.01f
+        }
+        subRow.addView(headerSub)
+        header.addView(subRow)
+    }
+
+    private fun buildPopularContainer(parent: FrameLayout) {
+        popularContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(popularContainer, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        val tabsWrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20f), dp(6f), dp(20f), 0)
+        }
+        popularContainer.addView(tabsWrap, LinearLayout.LayoutParams(MATCH, WRAP))
+
+        val catRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(MATCH, dp(42f))
+        }
+        tabsWrap.addView(catRow)
+
+        for (cat in OpinionParser.DEFAULT_CATEGORIES) {
+            val tabView = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                isClickable = true
+                layoutParams = LinearLayout.LayoutParams(0, MATCH, 1f)
+            }
+            val tv = styledText(cat.name, 15f, col(R.color.text_muted), false).apply {
+                gravity = Gravity.CENTER
+                maxLines = 1
+                letterSpacing = -0.03f
+                layoutParams = LinearLayout.LayoutParams(MATCH, 0, 1f)
+            }
+            val indicator = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(MATCH, dp(3f)).apply {
+                    marginStart = dp(4f)
+                    marginEnd = dp(4f)
+                }
+                background = rounded(col(R.color.blue), 3f)
+                visibility = View.INVISIBLE
+            }
+            tabView.addView(tv)
+            tabView.addView(indicator)
+            tabView.setOnClickListener {
+                if (category != cat.key) {
+                    category = cat.key
+                    typeFilter = "all"
+                    renderPopular()
+                }
+            }
+            catRow.addView(tabView)
+            catTabText[cat.key] = tv
+            catTabIndicator[cat.key] = indicator
+        }
+
+        val divider = View(this).apply { setBackgroundColor(col(R.color.divider)) }
+        tabsWrap.addView(divider, LinearLayout.LayoutParams(MATCH, dp(1f)))
+
+        val chipScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(dp(20f), dp(10f), dp(20f), 0)
+            layoutParams = LinearLayout.LayoutParams(MATCH, WRAP)
+        }
+        chipsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        chipScroll.addView(chipsRow, FrameLayout.LayoutParams(WRAP, WRAP))
+        popularContainer.addView(chipScroll)
+
+        miniFilterRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20f), dp(8f), dp(20f), 0)
+            visibility = View.GONE
+        }
+        popularContainer.addView(miniFilterRow, LinearLayout.LayoutParams(MATCH, WRAP))
+
+        val secRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20f), dp(12f), dp(20f), 0)
+        }
+        popularContainer.addView(secRow)
+
+        sectionTitle = styledText("", 16f, col(R.color.text_primary), true).apply {
+            letterSpacing = -0.04f
+            layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+        }
+        secRow.addView(sectionTitle)
+        sectionSub = styledText("", 11.5f, col(R.color.text_muted), false).apply { letterSpacing = -0.01f }
+        secRow.addView(sectionSub)
+
+        swipeRefresh = SwipeRefreshLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(MATCH, 0, 1f)
+            setColorSchemeColors(col(R.color.blue))
+            setProgressBackgroundColorSchemeColor(col(R.color.card))
+            setOnRefreshListener { fetchData(manual = true) }
+        }
+        popularRecycler = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            itemAnimator = null
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            setPadding(dp(16f), dp(6f), dp(16f), dp(110f))
+        }
+        swipeRefresh.addView(popularRecycler, android.view.ViewGroup.LayoutParams(MATCH, MATCH))
+        popularContainer.addView(swipeRefresh)
+
+        popularAdapter = PopularAdapter(
             readStore = readStore,
-            onOpen = { item, pos -> onCardTap(item, pos) },
-            onToggleRead = { item, pos -> onReadToggle(item, pos) },
-            onMenu = { item, anchor -> showLinkMenu(item, anchor) },
+            bookmarkStore = bookmarkStore,
+            onOpen = { onOpenItem(it) },
+            onBookmark = { onToggleBookmark(it) },
+            onLongPress = { item, anchor -> showLinkMenu(item, anchor) },
+            onInfo = { showInfo() },
         )
+        popularRecycler.adapter = popularAdapter
+    }
 
-        binding.recycler.layoutManager = LinearLayoutManager(this)
-        binding.recycler.adapter = adapter
-        binding.recycler.itemAnimator = null
+    private fun buildOutletContainer(parent: FrameLayout) {
+        outletContainer = FrameLayout(this)
+        parent.addView(outletContainer, FrameLayout.LayoutParams(MATCH, MATCH))
 
-        binding.swipeRefresh.setColorSchemeColors(ContextCompat.getColor(this, R.color.key))
-        binding.swipeRefresh.setProgressBackgroundColorSchemeColor(ContextCompat.getColor(this, R.color.card))
-        binding.swipeRefresh.setOnRefreshListener { fetchData(manual = true) }
+        outletListPane = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        outletContainer.addView(outletListPane, FrameLayout.LayoutParams(MATCH, MATCH))
 
-        binding.refreshButton.setOnClickListener {
-            if (!fetching) fetchData(manual = true)
+        val head = styledText("언론사별 5대 분야", 19f, col(R.color.text_primary), true).apply {
+            letterSpacing = -0.04f
+            setPadding(dp(20f), dp(14f), dp(20f), 0)
         }
-        binding.infoButton.setOnClickListener { showInfo() }
-        binding.searchInput.doAfterTextChanged { text ->
-            query = text?.toString() ?: ""
-            renderList()
+        outletListPane.addView(head)
+        val headSub = styledText(
+            "신문사를 누르면 정치·경제·사회·문화예술·칼럼 상위 10을 모아 봅니다",
+            12.5f, col(R.color.text_secondary), false,
+        ).apply { setPadding(dp(20f), dp(4f), dp(20f), dp(10f)) }
+        outletListPane.addView(headSub)
+
+        outletRecycler = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            itemAnimator = null
+            clipToPadding = false
+            setPadding(dp(16f), dp(4f), dp(16f), dp(110f))
+            layoutParams = LinearLayout.LayoutParams(MATCH, 0, 1f)
         }
-        binding.searchInput.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                hideKeyboard()
-                true
-            } else {
-                false
+        outletListPane.addView(outletRecycler)
+        outletAdapter = OutletAdapter(OpinionParser.DEFAULT_CATEGORIES) { outlet ->
+            outletDetail = outlet.key
+            renderOutlet()
+        }
+        outletRecycler.adapter = outletAdapter
+
+        outletDetailPane = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        outletContainer.addView(outletDetailPane, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        val detailHead = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12f), dp(8f), dp(20f), dp(4f))
+        }
+        outletDetailPane.addView(detailHead)
+
+        val back = TextView(this).apply {
+            text = "‹"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
+            setTextColor(col(R.color.text_primary))
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f))
+            isClickable = true
+            background = rippleBg(0x00000000, 22f, col(R.color.ripple))
+            contentDescription = "뒤로"
+            setOnClickListener {
+                outletDetail = null
+                renderOutlet()
             }
         }
+        detailHead.addView(back)
 
-        renderChips()
-        renderStamp()
-        loadInitial()
+        val titleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+        }
+        outletDetailTitle = styledText("", 20f, col(R.color.text_primary), true).apply { letterSpacing = -0.04f }
+        outletDetailSub = styledText("", 12f, col(R.color.text_muted), false)
+        titleCol.addView(outletDetailTitle)
+        titleCol.addView(outletDetailSub)
+        detailHead.addView(titleCol)
+
+        outletDetailRecycler = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            itemAnimator = null
+            clipToPadding = false
+            setPadding(dp(16f), dp(0f), dp(16f), dp(110f))
+            layoutParams = LinearLayout.LayoutParams(MATCH, 0, 1f)
+        }
+        outletDetailPane.addView(outletDetailRecycler)
+        outletDetailAdapter = OutletDetailAdapter(
+            readStore = readStore,
+            bookmarkStore = bookmarkStore,
+            onOpen = { onOpenItem(it) },
+            onBookmark = { onToggleBookmark(it) },
+            onLongPress = { item, anchor -> showLinkMenu(item, anchor) },
+        )
+        outletDetailRecycler.adapter = outletDetailAdapter
+    }
+
+    private fun buildSearchContainer(parent: FrameLayout) {
+        searchContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        parent.addView(searchContainer, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(col(R.color.card), 16f)
+            setPadding(dp(14f), 0, dp(14f), 0)
+            layoutParams = LinearLayout.LayoutParams(MATCH, dp(48f)).apply {
+                setMargins(dp(20f), dp(8f), dp(20f), 0)
+            }
+        }
+        searchContainer.addView(box)
+
+        val sIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_search_outline)
+            setColorFilter(col(R.color.text_muted))
+            layoutParams = LinearLayout.LayoutParams(dp(20f), dp(20f))
+        }
+        box.addView(sIcon)
+
+        searchInput = EditText(this).apply {
+            hint = getString(R.string.search_hint)
+            setHintTextColor(col(R.color.text_faint))
+            setTextColor(col(R.color.text_primary))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            background = null
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            inputType = InputType.TYPE_CLASS_TEXT
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            includeFontPadding = false
+            setPadding(dp(8f), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, MATCH, 1f)
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    hideKeyboard()
+                    true
+                } else false
+            }
+            doAfterTextChanged { text ->
+                query = text?.toString() ?: ""
+                if (tab == TAB_SEARCH) renderSearch()
+            }
+        }
+        box.addView(searchInput)
+
+        searchCount = styledText("", 12f, col(R.color.text_secondary), false).apply {
+            setPadding(dp(20f), dp(10f), dp(20f), dp(4f))
+        }
+        searchContainer.addView(searchCount)
+
+        val frame = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(MATCH, 0, 1f) }
+        searchContainer.addView(frame)
+
+        searchRecycler = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            itemAnimator = null
+            clipToPadding = false
+            setPadding(dp(16f), dp(4f), dp(16f), dp(110f))
+        }
+        frame.addView(searchRecycler, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        searchEmpty = styledText("", 14f, col(R.color.text_muted), false).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(24f), dp(30f), dp(24f), dp(30f))
+        }
+        frame.addView(searchEmpty, FrameLayout.LayoutParams(MATCH, WRAP).apply { gravity = Gravity.CENTER })
+
+        searchAdapter = FlatAdapter(
+            readStore = readStore,
+            bookmarkStore = bookmarkStore,
+            onOpen = { onOpenItem(it) },
+            onBookmark = { onToggleBookmark(it) },
+            onLongPress = { item, anchor -> showLinkMenu(item, anchor) },
+        )
+        searchRecycler.adapter = searchAdapter
+    }
+
+    private fun buildSavedContainer(parent: FrameLayout) {
+        savedContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, 0, 0, dp(74f))
+        }
+        parent.addView(savedContainer, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20f), dp(12f), dp(20f), dp(4f))
+        }
+        savedContainer.addView(topRow)
+
+        savedSegmentRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+        }
+        topRow.addView(savedSegmentRow)
+
+        savedResetBtn = styledText("읽음 기록 지우기", 12.5f, col(R.color.blue), true).apply {
+            setPadding(dp(10f), dp(8f), dp(4f), dp(8f))
+            isClickable = true
+            setOnClickListener { confirmClearRead() }
+        }
+        topRow.addView(savedResetBtn)
+
+        val frame = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(MATCH, 0, 1f) }
+        savedContainer.addView(frame)
+
+        savedRecycler = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            itemAnimator = null
+            clipToPadding = false
+            setPadding(dp(16f), dp(4f), dp(16f), dp(8f))
+        }
+        frame.addView(savedRecycler, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        savedEmpty = styledText("", 14f, col(R.color.text_muted), false).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(28f), dp(30f), dp(28f), dp(30f))
+        }
+        frame.addView(savedEmpty, FrameLayout.LayoutParams(MATCH, WRAP).apply { gravity = Gravity.CENTER })
+
+        savedAdapter = FlatAdapter(
+            readStore = readStore,
+            bookmarkStore = bookmarkStore,
+            onOpen = { onOpenItem(it) },
+            onBookmark = { onToggleBookmark(it) },
+            onLongPress = { item, anchor -> showLinkMenu(item, anchor) },
+        )
+        savedRecycler.adapter = savedAdapter
+
+        val infoFoot = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(20f), dp(4f), dp(20f), dp(4f))
+        }
+        savedContainer.addView(infoFoot)
+        val notice = styledText(getString(R.string.footer_notice), 11f, col(R.color.text_muted), false).apply {
+            gravity = Gravity.CENTER
+            setLineSpacing(dp(2f).toFloat(), 1f)
+        }
+        infoFoot.addView(notice)
+        val infoLink = styledText("앱 정보 · 개인정보처리방침", 12.5f, col(R.color.blue), true).apply {
+            setPadding(dp(8f), dp(8f), dp(8f), dp(2f))
+            isClickable = true
+            setOnClickListener { showInfo() }
+        }
+        infoFoot.addView(infoLink)
+    }
+
+    private fun buildTabBar(parent: FrameLayout) {
+        tabBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(col(R.color.card), 21f)
+            elevation = dp(10f).toFloat()
+            clipToOutline = true
+            setPadding(dp(6f), 0, dp(6f), 0)
+        }
+        val lp = FrameLayout.LayoutParams(MATCH, dp(60f)).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            setMargins(dp(16f), 0, dp(16f), dp(12f))
+        }
+        parent.addView(tabBar, lp)
+
+        val defs = listOf(
+            R.drawable.ic_trend to R.string.tab_popular,
+            R.drawable.ic_bank to R.string.tab_outlet,
+            R.drawable.ic_search_outline to R.string.tab_search,
+            R.drawable.ic_bookmark to R.string.tab_saved,
+        )
+        for ((i, def) in defs.withIndex()) {
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                isClickable = true
+                layoutParams = LinearLayout.LayoutParams(0, MATCH, 1f)
+                background = rippleBg(0x00000000, 21f, col(R.color.ripple))
+                setOnClickListener { selectTab(i) }
+            }
+            val icon = ImageView(this).apply {
+                setImageResource(def.first)
+                layoutParams = LinearLayout.LayoutParams(dp(23f), dp(23f))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            val label = styledText(getString(def.second), 10.5f, col(R.color.text_muted), true).apply {
+                letterSpacing = -0.02f
+                layoutParams = LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(2f) }
+            }
+            item.addView(icon)
+            item.addView(label)
+            tabBar.addView(item)
+            tabIcons.add(icon)
+            tabLabels.add(label)
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // 탭·헤더 상태
+    // ---------------------------------------------------------------------
+
+    private fun selectTab(t: Int) {
+        tab = t
+        if (t != TAB_SEARCH) hideKeyboard()
+        applyTabVisibility()
+        updateTabBar()
+        when (t) {
+            TAB_POPULAR -> renderPopular()
+            TAB_OUTLET -> renderOutlet()
+            TAB_SEARCH -> {
+                renderSearch()
+                searchInput.post {
+                    searchInput.requestFocus()
+                    showKeyboard()
+                }
+            }
+            TAB_SAVED -> renderSaved()
+        }
+    }
+
+    private fun applyTabVisibility() {
+        popularContainer.visibility = if (tab == TAB_POPULAR) View.VISIBLE else View.GONE
+        outletContainer.visibility = if (tab == TAB_OUTLET) View.VISIBLE else View.GONE
+        searchContainer.visibility = if (tab == TAB_SEARCH) View.VISIBLE else View.GONE
+        savedContainer.visibility = if (tab == TAB_SAVED) View.VISIBLE else View.GONE
+    }
+
+    private fun updateTabBar() {
+        for (i in tabIcons.indices) {
+            val selected = i == tab
+            val color = col(if (selected) R.color.blue else R.color.text_muted)
+            tabIcons[i].setColorFilter(color)
+            tabLabels[i].setTextColor(color)
+            if (i == TAB_SAVED) {
+                tabIcons[i].setImageResource(if (selected) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark)
+            }
+        }
+    }
+
+    private fun renderHeader() {
+        val d = data
+        var warn = false
+        val text: String = when {
+            loading -> getString(R.string.stamp_loading)
+            refreshing -> getString(R.string.stamp_refreshing)
+            d == null -> getString(R.string.stamp_unknown)
+            else -> {
+                var t = formatHourMin(d.updatedAt) + " 업데이트 · ${d.items.size}건"
+                if (d.outlets.any { it.status != "ok" }) {
+                    warn = true
+                    t += " · 일부 지연"
+                }
+                if (offline) {
+                    warn = true
+                    t += " · 오프라인"
+                }
+                t
+            }
+        }
+        headerSub.text = text
+        headerSub.setTextColor(col(if (warn) R.color.amber else R.color.text_secondary))
+        headerSubDot.background = circle(col(if (warn) R.color.amber else R.color.blue))
+        updateThemeIcon()
+    }
+
+    private fun updateThemeIcon() {
+        themeButton.setImageResource(if (isNight()) R.drawable.ic_sun else R.drawable.ic_moon)
+        themeButton.setColorFilter(col(R.color.text_secondary))
+    }
+
+    private fun formatHourMin(epochSec: Long): String {
+        if (epochSec <= 0L) return "--:--"
+        val dt = Instant.ofEpochSecond(epochSec).atZone(ZoneId.of("Asia/Seoul"))
+        return String.format(Locale.KOREA, "%02d:%02d", dt.hour, dt.minute)
+    }
+
+    private fun isNight(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    private fun toggleTheme() {
+        if (isNight()) {
+            ThemePrefs.setMode(this, "light")
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+        } else {
+            ThemePrefs.setMode(this, "dark")
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -140,13 +754,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadInitial() {
         val cached = repo.loadCached()
-        if (cached != null) {
-            data = cached
-            renderList()
-        }
+        if (cached != null) data = cached
         loading = data == null
-        renderStamp()
-        renderList()
+        renderHeader()
+        refreshCurrentTab()
         fetchData(manual = false)
     }
 
@@ -154,8 +765,7 @@ class MainActivity : AppCompatActivity() {
         if (fetching) return
         fetching = true
         if (manual) refreshing = true else loading = data == null
-        binding.refreshButton.alpha = 0.45f
-        renderStamp()
+        renderHeader()
 
         lifecycleScope.launch {
             val fresh = withContext(Dispatchers.IO) {
@@ -168,211 +778,340 @@ class MainActivity : AppCompatActivity() {
             fetching = false
             refreshing = false
             loading = false
-            binding.refreshButton.alpha = 1f
-            binding.swipeRefresh.isRefreshing = false
+            swipeRefresh.isRefreshing = false
 
             if (fresh != null) {
                 offline = false
                 data = fresh
-                renderStamp()
-                renderList()
             } else {
                 if (data == null) {
                     val cached = repo.loadCached()
                     if (cached != null) data = cached
                 }
                 offline = true
-                renderStamp()
-                renderList()
                 if (manual) {
                     Toast.makeText(this@MainActivity, R.string.refresh_failed, Toast.LENGTH_SHORT).show()
                 }
             }
+            renderHeader()
+            refreshCurrentTab()
+        }
+    }
+
+    private fun refreshCurrentTab() {
+        when (tab) {
+            TAB_POPULAR -> renderPopular()
+            TAB_OUTLET -> renderOutlet()
+            TAB_SEARCH -> renderSearch()
+            TAB_SAVED -> renderSaved()
         }
     }
 
     // ---------------------------------------------------------------------
-    // 필터 칩
+    // 인기 탭
     // ---------------------------------------------------------------------
 
-    private fun renderChips() {
-        binding.sourceChips.removeAllViews()
-        sourceOptions.forEach { opt ->
-            binding.sourceChips.addView(
-                makeChip(opt, sourceFilter == opt.key) {
-                    sourceFilter = opt.key
-                    renderChips()
-                    renderList()
-                }
-            )
-        }
-        binding.typeChips.removeAllViews()
-        typeOptions.forEach { opt ->
-            binding.typeChips.addView(
-                makeChip(opt, typeFilter == opt.key) {
-                    typeFilter = opt.key
-                    renderChips()
-                    renderList()
-                }
-            )
-        }
-    }
+    private fun categoryName(key: String): String =
+        (data?.categories ?: OpinionParser.DEFAULT_CATEGORIES).firstOrNull { it.key == key }?.name ?: key
 
-    private fun makeChip(option: ChipOption, selected: Boolean, onClick: () -> Unit): LinearLayout {
-        val chip = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            isClickable = true
-            isFocusable = true
-            minimumHeight = dp(44)
-            setPadding(dp(14), 0, dp(14), 0)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)
-            ).apply { marginEnd = dp(8) }
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(22).toFloat()
-                setColor(
-                    ContextCompat.getColor(
-                        this@MainActivity,
-                        if (selected) R.color.key else R.color.fill,
-                    )
-                )
+    private fun outletFullName(key: String): String =
+        data?.outlets?.firstOrNull { it.key == key }?.name ?: when (key) {
+            "chosun" -> "조선일보"
+            "joongang" -> "중앙일보"
+            "donga" -> "동아일보"
+            "khan" -> "경향신문"
+            "hani" -> "한겨레"
+            else -> key
+        }
+
+    private fun outletShortName(key: String): String =
+        data?.outlets?.firstOrNull { it.key == key }?.short ?: when (key) {
+            "chosun" -> "조선"
+            "joongang" -> "중앙"
+            "donga" -> "동아"
+            "khan" -> "경향"
+            "hani" -> "한겨레"
+            else -> key
+        }
+
+    private fun makePill(
+        text: String,
+        selected: Boolean,
+        sizeSp: Float,
+        heightDp: Int,
+        onClick: () -> Unit,
+    ): TextView {
+        val bg = col(if (selected) R.color.chip_selected_bg else R.color.chip_bg)
+        return TextView(this).apply {
+            this.text = text
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+            setTextColor(col(if (selected) R.color.chip_selected_text else R.color.chip_text))
+            typeface = if (selected) boldTypeface() else mediumTypeface()
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            letterSpacing = -0.03f
+            setPadding(dp(14f), 0, dp(14f), 0)
+            layoutParams = LinearLayout.LayoutParams(WRAP, dp(heightDp.toFloat())).apply {
+                marginEnd = dp(6f)
             }
-            contentDescription = option.label
+            background = rippleBg(bg, heightDp / 2f, col(R.color.ripple))
+            isClickable = true
             setOnClickListener { onClick() }
         }
-        if (option.dotColorRes != null) {
-            val size = dp(8)
-            val dot = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(7) }
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(ContextCompat.getColor(this@MainActivity, option.dotColorRes))
-                }
+    }
+
+    private fun renderPopular() {
+        for (cat in OpinionParser.DEFAULT_CATEGORIES) {
+            val selected = cat.key == category
+            catTabText[cat.key]?.apply {
+                setTextColor(col(if (selected) R.color.text_primary else R.color.text_muted))
+                typeface = if (selected) boldTypeface() else mediumTypeface()
             }
-            chip.addView(dot)
+            catTabIndicator[cat.key]?.visibility = if (selected) View.VISIBLE else View.INVISIBLE
         }
-        val label = TextView(this).apply {
-            text = option.label
-            textSize = 14f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            setTextColor(
-                ContextCompat.getColor(
-                    this@MainActivity,
-                    if (selected) R.color.on_key else R.color.text_primary,
-                )
+
+        // 신문사 필터 칩
+        chipsRow.removeAllViews()
+        val opts = ArrayList<Pair<String, String>>()
+        opts.add("all" to "전체")
+        for (k in OpinionParser.OUTLET_ORDER) {
+            if (data?.outlets?.any { it.key == k } == false) continue
+            opts.add(k to outletShortName(k))
+        }
+        for ((key, label) in opts) {
+            chipsRow.addView(makePill(label, sourceFilter == key, 12.5f, 34) {
+                sourceFilter = key
+                renderPopular()
+            })
+        }
+
+        // 칼럼 탭 보조 필터 (전체/사설/칼럼)
+        miniFilterRow.removeAllViews()
+        if (category == "column") {
+            miniFilterRow.visibility = View.VISIBLE
+            miniFilterRow.addView(
+                styledText("구분", 12f, col(R.color.text_muted), false).apply {
+                    setPadding(0, 0, dp(8f), 0)
+                }
             )
-            includeFontPadding = false
+            for ((key, label) in listOf("all" to "전체", "사설" to "사설", "칼럼" to "칼럼")) {
+                miniFilterRow.addView(makePill(label, typeFilter == key, 11.5f, 30) {
+                    typeFilter = key
+                    renderPopular()
+                })
+            }
+        } else {
+            miniFilterRow.visibility = View.GONE
         }
-        chip.addView(label)
-        return chip
+
+        // 섹션 헤더
+        val catName = categoryName(category)
+        sectionTitle.text = SpannableStringBuilder().apply {
+            append(catName)
+            setSpan(
+                ForegroundColorSpan(col(R.color.blue)),
+                0, catName.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            append(" · 조회 상위 10")
+        }
+        sectionSub.text = if (sourceFilter == "all") "5개 신문사 인기순" else "${outletFullName(sourceFilter)} 인기순"
+
+        val items = popularItems()
+        val rows = ArrayList<PopularRow>()
+        if (items.isEmpty()) {
+            val msg = when {
+                data == null && (loading || fetching) -> getString(R.string.empty_loading)
+                data == null -> getString(R.string.empty_no_data)
+                sourceFilter != "all" -> "이 신문사의 ${catName} 기사가 없어요."
+                else -> getString(R.string.empty_no_match)
+            }
+            rows.add(PopularRow.Notice(msg))
+        } else {
+            rows.add(PopularRow.Hero(items[0]))
+            for (i in 1 until items.size) rows.add(PopularRow.Card(items[i], i + 1))
+        }
+        rows.add(PopularRow.Footer)
+        popularAdapter.submit(rows)
     }
 
-    // ---------------------------------------------------------------------
-    // 목록 그리기
-    // ---------------------------------------------------------------------
-
-    private val itemOrder = Comparator<Opinion> { a, b ->
-        val da = a.publishedDate
-        val db = b.publishedDate
-        val dateCmp = when {
-            da == db -> 0
-            da.isEmpty() -> 1
-            db.isEmpty() -> -1
-            else -> db.compareTo(da) // 최신 날짜 우선
-        }
-        if (dateCmp != 0) dateCmp else a.rank.compareTo(b.rank)
-    }
-
-    private fun visibleItems(): List<Opinion> {
+    private fun popularItems(): List<Opinion> {
         val d = data ?: return emptyList()
-        val q = query.trim().lowercase(Locale.ROOT)
-        return d.items
-            .asSequence()
-            .filter { it.title.isNotEmpty() && it.url.startsWith("http") }
+        val pool = d.items.asSequence()
+            .filter { it.category == category }
             .filter { sourceFilter == "all" || it.source == sourceFilter }
-            .filter { typeFilter == "all" || it.type == typeFilter }
-            .filter { q.isEmpty() || matches(it, q) }
-            .sortedWith(itemOrder)
+            .filter { category != "column" || typeFilter == "all" || it.type == typeFilter }
             .toList()
+        if (sourceFilter != "all") return pool.sortedBy { it.rank }.take(10)
+
+        // 전체: 1위 5곳 → 2위 5곳 … 라운드로빈으로 고르게 섞는다.
+        val bySource = pool.groupBy { it.source }
+        val out = ArrayList<Opinion>()
+        for (r in 1..10) {
+            for (s in OpinionParser.OUTLET_ORDER) {
+                val item = bySource[s]?.firstOrNull { it.rank == r }
+                if (item != null) out.add(item)
+                if (out.size >= 10) return out
+            }
+        }
+        return out
+    }
+
+    // ---------------------------------------------------------------------
+    // 언론사 탭
+    // ---------------------------------------------------------------------
+
+    private fun renderOutlet() {
+        val d = data
+        if (d == null) {
+            outletListPane.visibility = View.VISIBLE
+            outletDetailPane.visibility = View.GONE
+            outletAdapter.submit(emptyList())
+            return
+        }
+        val ordered = OpinionParser.OUTLET_ORDER.mapNotNull { k -> d.outlets.firstOrNull { it.key == k } } +
+            d.outlets.filter { it.key !in OpinionParser.OUTLET_ORDER }
+        val key = outletDetail
+        if (key == null) {
+            outletListPane.visibility = View.VISIBLE
+            outletDetailPane.visibility = View.GONE
+            outletAdapter.submit(ordered)
+        } else {
+            outletListPane.visibility = View.GONE
+            outletDetailPane.visibility = View.VISIBLE
+            val sourceItems = d.items.filter { it.source == key }
+            outletDetailTitle.text = outletFullName(key)
+            outletDetailSub.text = "5개 분야 · ${sourceItems.size}건"
+            val rows = ArrayList<DetailRow>()
+            for (cat in d.categories) {
+                val items = sourceItems.filter { it.category == cat.key }.sortedBy { it.rank }
+                if (items.isEmpty()) continue
+                rows.add(DetailRow.Header(cat.name, "상위 ${items.size}"))
+                for (it in items) rows.add(DetailRow.Card(it))
+            }
+            outletDetailAdapter.submit(rows)
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // 검색 탭
+    // ---------------------------------------------------------------------
+
+    private fun renderSearch() {
+        val d = data
+        val q = query.trim()
+        val all = d?.items ?: emptyList()
+        val results = if (q.isEmpty()) {
+            all.sortedWith(defaultOrder())
+        } else {
+            all.filter { matches(it, q) }.sortedWith(defaultOrder())
+        }
+        searchCount.text = when {
+            d == null -> getString(R.string.stamp_loading)
+            q.isEmpty() -> "전체 기사 ${results.size}건 · 검색어를 입력해 보세요"
+            else -> "‘$q’ 검색 결과 ${results.size}건"
+        }
+        searchAdapter.submit(results, highlight = if (q.isEmpty()) "" else q, showCategory = true)
+        val showEmpty = results.isEmpty() && d != null
+        searchEmpty.visibility = if (showEmpty) View.VISIBLE else View.GONE
+        searchEmpty.text = if (q.isEmpty()) getString(R.string.empty_no_data) else getString(R.string.empty_no_match)
     }
 
     private fun matches(it: Opinion, q: String): Boolean {
-        return it.title.lowercase(Locale.ROOT).contains(q) ||
-            it.author.lowercase(Locale.ROOT).contains(q) ||
-            it.sourceName.lowercase(Locale.ROOT).contains(q) ||
-            it.sourceShort.lowercase(Locale.ROOT).contains(q)
+        val qq = q.lowercase(Locale.ROOT)
+        return it.title.lowercase(Locale.ROOT).contains(qq) ||
+            it.author.lowercase(Locale.ROOT).contains(qq) ||
+            it.sourceName.lowercase(Locale.ROOT).contains(qq) ||
+            it.sourceShort.lowercase(Locale.ROOT).contains(qq) ||
+            it.categoryName.lowercase(Locale.ROOT).contains(qq)
     }
 
-    private fun renderList() {
-        val items = visibleItems()
-        adapter.submit(items)
-        binding.emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-        binding.emptyView.text = when {
-            data == null && (loading || fetching) -> getString(R.string.empty_loading)
-            data == null -> getString(R.string.empty_no_data)
-            else -> getString(R.string.empty_no_match)
-        }
-    }
-
-    private fun renderStamp() {
-        val d = data
-        var warn = false
-        val text = when {
-            loading -> getString(R.string.stamp_loading)
-            refreshing -> getString(R.string.stamp_refreshing)
-            d == null -> getString(R.string.stamp_unknown)
-            else -> {
-                var t = formatStamp(d.updatedAt)
-                if (d.outlets.any { it.status == "stale" || it.status == "error" }) {
-                    warn = true
-                    t += getString(R.string.stale_suffix)
-                }
-                if (offline) {
-                    warn = true
-                    t += getString(R.string.offline_suffix)
-                }
-                t
+    private fun defaultOrder(): Comparator<Opinion> {
+        val outletIdx = OpinionParser.OUTLET_ORDER.withIndex().associate { it.value to it.index }
+        val cats = data?.categories ?: OpinionParser.DEFAULT_CATEGORIES
+        val catIdx = cats.withIndex().associate { it.value.key to it.index }
+        return Comparator { a, b ->
+            val s = (outletIdx[a.source] ?: 99).compareTo(outletIdx[b.source] ?: 99)
+            if (s != 0) s else {
+                val c = (catIdx[a.category] ?: 99).compareTo(catIdx[b.category] ?: 99)
+                if (c != 0) c else a.rank.compareTo(b.rank)
             }
         }
-        binding.stamp.text = text
-        binding.stamp.setTextColor(
-            ContextCompat.getColor(this, if (warn) R.color.amber else R.color.text_quiet)
-        )
     }
 
-    private fun formatStamp(epochSec: Long): String {
-        if (epochSec <= 0L) return getString(R.string.stamp_unknown)
-        val dt = Instant.ofEpochSecond(epochSec).atZone(ZoneId.of("Asia/Seoul"))
-        return String.format(
-            Locale.KOREA, "%d월 %d일 %02d:%02d 기준", dt.monthValue, dt.dayOfMonth, dt.hour, dt.minute
-        )
+    // ---------------------------------------------------------------------
+    // 저장 탭
+    // ---------------------------------------------------------------------
+
+    private fun renderSaved() {
+        val d = data
+        val all = d?.items ?: emptyList()
+        val bookmarked = all.filter { bookmarkStore.isSaved(it.id) }.sortedWith(defaultOrder())
+        val read = all.filter { readStore.isRead(it.id) }.sortedWith(defaultOrder())
+
+        savedSegmentRow.removeAllViews()
+        savedSegmentRow.addView(makePill("저장한 글 ${bookmarked.size}", savedMode == SAVED_BOOKMARKS, 13f, 36) {
+            savedMode = SAVED_BOOKMARKS
+            renderSaved()
+        })
+        savedSegmentRow.addView(makePill("읽은 글 ${read.size}", savedMode == SAVED_READ, 13f, 36) {
+            savedMode = SAVED_READ
+            renderSaved()
+        })
+        savedResetBtn.visibility = if (savedMode == SAVED_READ && read.isNotEmpty()) View.VISIBLE else View.GONE
+
+        val list = if (savedMode == SAVED_BOOKMARKS) bookmarked else read
+        savedAdapter.submit(list, highlight = "", showCategory = true)
+        savedEmpty.visibility = if (list.isEmpty() && d != null) View.VISIBLE else View.GONE
+        savedEmpty.text = when {
+            d == null -> getString(R.string.stamp_loading)
+            savedMode == SAVED_BOOKMARKS -> "저장한 기사가 없어요.\n카드의 북마크 아이콘을 눌러 저장해 보세요."
+            else -> "읽은 기사가 없어요.\n기사를 열면 여기에 모입니다."
+        }
+    }
+
+    private fun confirmClearRead() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("읽음 기록 지우기")
+            .setMessage("모든 기사의 읽음 표시를 지울까요? 저장한 북마크는 그대로 남습니다.")
+            .setPositiveButton("지우기") { _, _ ->
+                readStore.clear()
+                renderSaved()
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
     }
 
     // ---------------------------------------------------------------------
     // 카드 동작
     // ---------------------------------------------------------------------
 
-    private fun onCardTap(item: Opinion, position: Int) {
+    private fun onOpenItem(item: Opinion) {
         if (!readStore.isRead(item.id)) {
             readStore.setRead(item.id, true)
-            adapter.notifyItemChanged(position)
+            refreshCurrentTab()
         }
-        openExternal(item.url, customTab = true)
+        openExternal(item.url)
     }
 
-    private fun onReadToggle(item: Opinion, position: Int) {
-        readStore.setRead(item.id, !readStore.isRead(item.id))
-        adapter.notifyItemChanged(position)
+    private fun onToggleBookmark(item: Opinion) {
+        val now = !bookmarkStore.isSaved(item.id)
+        bookmarkStore.setSaved(item.id, now)
+        Toast.makeText(this, if (now) R.string.saved_on else R.string.saved_off, Toast.LENGTH_SHORT).show()
+        refreshCurrentTab()
     }
 
     private fun showLinkMenu(item: Opinion, anchor: View) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, MENU_COPY, 0, R.string.menu_copy)
-        popup.menu.add(0, MENU_SHARE, 1, R.string.menu_share)
+        popup.menu.add(0, MENU_OPEN, 0, "원문 열기")
+        popup.menu.add(0, MENU_COPY, 1, R.string.menu_copy)
+        popup.menu.add(0, MENU_SHARE, 2, R.string.menu_share)
+        val saved = bookmarkStore.isSaved(item.id)
+        popup.menu.add(0, MENU_BOOKMARK, 3, if (saved) R.string.menu_bookmark_off else R.string.menu_bookmark_on)
+        val read = readStore.isRead(item.id)
+        popup.menu.add(0, MENU_READ, 4, if (read) R.string.menu_read_off else R.string.menu_read_on)
         popup.setOnMenuItemClickListener { mi ->
             when (mi.itemId) {
+                MENU_OPEN -> onOpenItem(item)
                 MENU_COPY -> {
                     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("원문 링크", item.url))
@@ -390,6 +1129,11 @@ class MainActivity : AppCompatActivity() {
                         Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
                     }
                 }
+                MENU_BOOKMARK -> onToggleBookmark(item)
+                MENU_READ -> {
+                    readStore.setRead(item.id, !read)
+                    refreshCurrentTab()
+                }
             }
             true
         }
@@ -397,18 +1141,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Chrome Custom Tabs(인앱 브라우저)로 공식 원문 페이지를 연다. */
-    private fun openExternal(url: String, customTab: Boolean) {
+    private fun openExternal(url: String) {
         val uri = Uri.parse(url)
-        if (customTab) {
-            try {
-                CustomTabsIntent.Builder()
-                    .setShowTitle(true)
-                    .build()
-                    .launchUrl(this, uri)
-                return
-            } catch (e: Exception) {
-                // Chrome 계열 브라우저가 없으면 기본 브라우저로 연다.
-            }
+        try {
+            CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .build()
+                .launchUrl(this, uri)
+            return
+        } catch (e: Exception) {
+            // Chrome 계열 브라우저가 없으면 기본 브라우저로 연다.
         }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri))
@@ -422,23 +1164,41 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.info_title)
             .setMessage(R.string.info_message)
             .setPositiveButton(R.string.privacy_policy) { _, _ ->
-                openExternal(OpinionRepository.PRIVACY_URL, customTab = true)
+                openExternal(OpinionRepository.PRIVACY_URL)
             }
             .setNegativeButton(R.string.close, null)
             .show()
     }
 
-    private fun hideKeyboard() {
+    private fun showKeyboard() {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.hideSoftInputFromWindow(binding.searchInput.windowToken, 0)
-        binding.searchInput.clearFocus()
+        imm.showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT)
     }
 
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density + 0.5f).toInt()
+    private fun hideKeyboard() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(searchInput.windowToken, 0)
+        searchInput.clearFocus()
+    }
+
+    private fun mediumTypeface() = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
 
     companion object {
-        private const val MENU_COPY = 1
-        private const val MENU_SHARE = 2
+        private val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
+        private val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
+
+        private const val TAB_POPULAR = 0
+        private const val TAB_OUTLET = 1
+        private const val TAB_SEARCH = 2
+        private const val TAB_SAVED = 3
+
+        private const val SAVED_BOOKMARKS = "bookmarks"
+        private const val SAVED_READ = "read"
+
+        private const val MENU_OPEN = 1
+        private const val MENU_COPY = 2
+        private const val MENU_SHARE = 3
+        private const val MENU_BOOKMARK = 4
+        private const val MENU_READ = 5
     }
 }

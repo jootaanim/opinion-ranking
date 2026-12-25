@@ -1,22 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 다크 모드 -->
-    <color name="ground">#101114</color>
-    <color name="card">#1B1D22</color>
-    <color name="fill">#22252B</color>
-    <color name="text_primary">#F4F5F7</color>
-    <color name="text_quiet">#B6BAC4</color>
-    <color name="text_faint">#7E8490</color>
-    <color name="key">#F4F5F7</color>
-    <color name="on_key">#111214</color>
+    <!-- 다크 모드 — 토스 스타일 다크 -->
+    <color name="ground">#101012</color>
+    <color name="card">#1C1C21</color>
+    <color name="card_read">#17171B</color>
+    <color name="fill">#232329</color>
+    <color name="blue">#4593FC</color>
+    <color name="blue_soft">#1B2A44</color>
+    <color name="text_primary">#F2F4F6</color>
+    <color name="text_secondary">#9AA3AE</color>
+    <color name="text_muted">#7C8694</color>
+    <color name="text_faint">#4A515C</color>
+    <color name="text_read">#6B7680</color>
+    <color name="chip_bg">#1C1C21</color>
+    <color name="chip_text">#C7CED8</color>
+    <color name="chip_selected_bg">#F2F4F6</color>
+    <color name="chip_selected_text">#101012</color>
+    <color name="divider">#26262D</color>
     <color name="amber">#F0B35A</color>
+    <color name="ripple">#33FFFFFF</color>
+
+    <!-- 기존 이름 호환 -->
+    <color name="text_quiet">#9AA3AE</color>
+    <color name="key">#4593FC</color>
+    <color name="on_key">#FFFFFF</color>
 
     <color name="outlet_chosun">#F0655C</color>
     <color name="outlet_joongang">#7AA5FF</color>
     <color name="outlet_donga">#4FC4C6</color>
     <color name="outlet_khan">#B18CF0</color>
     <color name="outlet_hani">#5CC287</color>
-    <color name="outlet_other">#B6BAC4</color>
+    <color name="outlet_other">#9AA3AE</color>
     <color name="badge_text">#101114</color>
 
     <color name="icon_bg">#12233F</color>

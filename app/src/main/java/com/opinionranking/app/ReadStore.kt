@@ -15,6 +15,11 @@ class ReadStore(context: Context) {
         prefs.edit().putStringSet(KEY_IDS, HashSet(ids)).apply()
     }
 
+    fun clear() {
+        ids.clear()
+        prefs.edit().remove(KEY_IDS).apply()
+    }
+
     companion object {
         private const val PREFS = "read_state"
         private const val KEY_IDS = "read_ids"

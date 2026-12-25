@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""5대 신문(조선일보·중앙일보·동아일보·경향신문·한겨레) 인기 사설·칼럼 메타데이터 수집기.
+"""5대 신문(조선일보·중앙일보·동아일보·경향신문·한겨레) 5대 카테고리(정치·경제·사회·문화예술·칼럼)
+인기 기사 메타데이터 수집기.
 
-- 기사 본문은 절대 수집·저장하지 않는다. 제목·유형(사설/칼럼)·필진·날짜·인기 순위·
+- 기사 본문·요약은 절대 수집·저장하지 않는다. 제목·유형(사설/칼럼)·필진·날짜·인기 순위·
   원문 URL 같은 메타데이터만 모아 docs/data/opinions.json 에 쓴다.
-- 한 언론사가 일시적으로 실패(차단·타임아웃·구조 변경)하면 ::warning:: 로그만 남기고
-  직전 정상 데이터를 그대로 유지한다(exit 0). 다섯 곳이 모두 실패할 때만 exit 1.
-- 파싱 규칙은 미니앱(mini-apps/opinion-ranking/app.py)의 5개 언론사 파서를 그대로 옮긴 것이다.
+- 한 신문사·카테고리가 일시적으로 실패(차단·타임아웃·구조 변경)하면 ::warning:: 로그만 남기고
+  직전 정상 해당 슬라이스(신문사×카테고리) 데이터를 그대로 유지한다(exit 0).
+  다섯 신문사가 모두 실패할 때만 exit 1.
+- 소스 규칙은 work/opinion-ranking-probe/ranking-matrix.md 의 검증 결과를 따른다.
 """
 
 import argparse
 import datetime
+import email.utils
 import hashlib
 import json
 import os
 import re
 import sys
 import time
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from html import unescape as html_unescape
 from html.parser import HTMLParser
@@ -30,7 +34,7 @@ try:
 except Exception:  # pragma: no cover
     KST = datetime.timezone(datetime.timedelta(hours=9))
 
-TIMEOUT = 10
+TIMEOUT = 12
 
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -46,6 +50,21 @@ DEFAULT_OUT = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "docs", "data", "opinions.json",
 )
+
+# 5대 카테고리 (표시 순서 = 앱 탭 순서)
+CATEGORIES = [
+    ("politics", "정치"),
+    ("economy", "경제"),
+    ("society", "사회"),
+    ("culture", "문화예술"),
+    ("column", "칼럼"),
+]
+CAT_KEYS = [k for k, _ in CATEGORIES]
+CAT_NAMES = dict(CATEGORIES)
+
+# 같은 실행 안에서 반복 조회를 피하는 캐시 (이전 JSON에서 채운다)
+DATE_CACHE = {}   # url -> YYYY-MM-DD
+CAT_CACHE = {}    # khan article url -> category key
 
 
 # ---------------------------------------------------------------------------
@@ -76,7 +95,7 @@ def canon_url(base, href):
     return urlunsplit((p.scheme, p.netloc, p.path, "", ""))
 
 
-def make_item(source, title, url, typ, author="", rank_type="", published_date=""):
+def make_item(source, category, title, url, typ, author="", rank_type="", published_date=""):
     """목록에 담는 최소 메타데이터. (본문·요약 없음)"""
     title = clean(title)
     url = (url or "").strip()
@@ -87,9 +106,10 @@ def make_item(source, title, url, typ, author="", rank_type="", published_date="
     digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
     pub = (published_date or "").strip()[:10]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", pub):
-        pub = ""
+        pub = DATE_CACHE.get(url, "")
     return {
         "id": f"{source}-{digest}",
+        "category": category,
         "type": typ,
         "title": clip(title, 220),
         "url": url,
@@ -117,7 +137,7 @@ def get_html(url, timeout=TIMEOUT):
 
 
 # ---------------------------------------------------------------------------
-# 발행일(published_date, YYYY-MM-DD KST) 추출
+# 날짜 변환
 # ---------------------------------------------------------------------------
 
 def iso_to_kst_date(value):
@@ -129,8 +149,8 @@ def iso_to_kst_date(value):
     try:
         dt = datetime.datetime.fromisoformat(s)
     except Exception:
-        m = re.match(r"^(\d{4}-\d{2}-\d{2})", s)
-        return m.group(1) if m else ""
+        m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", s)
+        return valid_date8(m.group(1) + m.group(2) + m.group(3)) if m else ""
     if dt.tzinfo is not None:
         dt = dt.astimezone(KST)
     return dt.strftime("%Y-%m-%d")
@@ -148,6 +168,14 @@ def valid_date8(s):
     return d.strftime("%Y-%m-%d")
 
 
+def dot_date_to_iso(value):
+    # "2026.12.25 13:10" -> "2026-12-25"
+    m = re.match(r"^\s*(\d{4})\.(\d{2})\.(\d{2})", value or "")
+    if not m:
+        return ""
+    return valid_date8(m.group(1) + m.group(2) + m.group(3))
+
+
 def chosun_url_date(url):
     m = re.search(r"/(\d{4})/(\d{2})/(\d{2})/", urlsplit(url).path)
     return valid_date8(m.group(1) + m.group(2) + m.group(3)) if m else ""
@@ -163,6 +191,27 @@ def khan_url_date(url):
     # /article/202612211050001
     m = re.search(r"/article/(\d{8})\d+", urlsplit(url).path)
     return valid_date8(m.group(1)) if m else ""
+
+
+def rfc822_to_kst_date(value):
+    try:
+        dt = email.utils.parsedate_to_datetime((value or "").strip())
+        if dt is not None:
+            if dt.tzinfo is not None:
+                dt = dt.astimezone(KST)
+            return dt.strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    m = re.search(r"(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})", value or "")
+    if m:
+        try:
+            d = datetime.datetime.strptime(
+                f"{m.group(1)} {m.group(2)} {m.group(3)}", "%d %b %Y"
+            )
+            return d.strftime("%Y-%m-%d")
+        except Exception:
+            pass
+    return ""
 
 
 def extract_meta_date(html):
@@ -190,8 +239,23 @@ def extract_meta_date(html):
     return ""
 
 
+def extract_meta_section(html):
+    """기사 페이지 <meta property="article:section"> 값만 읽는다. 본문은 읽지 않는다."""
+    m = re.search(
+        r'<meta[^>]+(?:property|name)\s*=\s*["\']article:section["\'][^>]*?content\s*=\s*["\']([^"\']+)["\']',
+        html, re.I,
+    )
+    if not m:
+        m = re.search(
+            r'<meta[^>]+content\s*=\s*["\']([^"\']+)["\'][^>]*?(?:property|name)\s*=\s*["\']article:section["\']',
+            html, re.I,
+        )
+    return clean(html_unescape(m.group(1))) if m else ""
+
+
 def attach_meta_dates(items, timeout=5):
-    """URL에 날짜가 없는 기사(중앙일보·한겨레)의 발행일만 기사 페이지 메타에서 채운다."""
+    """목록에 날짜가 없는 기사의 발행일만 기사 페이지 메타에서 채운다(본문 미수집).
+    이미 아는 URL은 DATE_CACHE를 재사용해 신규 URL만 요청한다."""
     if not items:
         return items
     missing = []
@@ -200,7 +264,16 @@ def attach_meta_dates(items, timeout=5):
         if not isinstance(it, dict):
             continue
         u = it.get("url") or ""
-        if u and not it.get("published_date") and u not in seen_missing:
+        if not u:
+            continue
+        if it.get("published_date"):
+            DATE_CACHE.setdefault(u, it["published_date"])
+            continue
+        cached = DATE_CACHE.get(u, "")
+        if cached:
+            it["published_date"] = cached
+            continue
+        if u not in seen_missing:
             seen_missing.add(u)
             missing.append(u)
     if not missing:
@@ -214,7 +287,7 @@ def attach_meta_dates(items, timeout=5):
 
     found = {}
     try:
-        with ThreadPoolExecutor(max_workers=min(8, len(missing))) as ex:
+        with ThreadPoolExecutor(max_workers=min(6, len(missing))) as ex:
             futs = {ex.submit(fetch_date, u): u for u in missing}
             for f in as_completed(futs):
                 u = futs[f]
@@ -224,6 +297,7 @@ def attach_meta_dates(items, timeout=5):
                     d = ""
                 if d:
                     found[u] = d
+                    DATE_CACHE[u] = d
     except Exception:
         pass
     for it in items:
@@ -232,8 +306,10 @@ def attach_meta_dates(items, timeout=5):
     return items
 
 
-def dedupe_add(items, seen, item, limit):
-    if not item or len(items) >= limit:
+def dedupe_add(items, seen, item, limit=None):
+    if not item:
+        return
+    if limit is not None and len(items) >= limit:
         return
     if item["url"] in seen:
         return
@@ -352,362 +428,549 @@ def collect_links(node, href_part):
     return out
 
 
+def parallel_get(urls, timeout=TIMEOUT, max_workers=6):
+    """URL 목록을 병렬로 받아 {url: text or None}로 돌려준다."""
+    out = {u: None for u in urls}
+    if not urls:
+        return out
+
+    def one(u):
+        try:
+            return get_html(u, timeout=timeout)
+        except Exception:
+            return None
+
+    with ThreadPoolExecutor(max_workers=min(max_workers, len(urls))) as ex:
+        futs = {ex.submit(one, u): u for u in urls}
+        for f in as_completed(futs):
+            u = futs[f]
+            try:
+                out[u] = f.result()
+            except Exception:
+                out[u] = None
+    return out
+
+
+def opinion_type(title, url, editorial_markers=("/editorial/",)):
+    path = urlsplit(url).path
+    if any(m in path for m in editorial_markers) or title.strip().startswith("[사설]"):
+        return "사설"
+    return "칼럼"
+
+
 # ---------------------------------------------------------------------------
-# 조선일보 — Fusion.contentCache > chartbeat-toppages (section 오피니언)
+# 조선일보 — Fusion.contentCache["chartbeat-toppages"] (type:"story", limit:10)
 # ---------------------------------------------------------------------------
 
-def parse_chosun(html):
+CHOSUN_PAGES = [
+    ("politics", "https://www.chosun.com/politics/", "정치"),
+    ("economy", "https://www.chosun.com/economy/", "조선경제"),
+    ("society", "https://www.chosun.com/national/", "사회"),
+    ("culture", "https://www.chosun.com/culture-life/", "문화"),
+    ("column", "https://www.chosun.com/opinion/", "오피니언"),
+]
+
+
+def parse_chosun_category(html, category, section_name):
     items, seen = [], set()
     marker = "Fusion.contentCache="
     pos = html.find(marker)
-    if pos >= 0:
-        brace = html.find("{", pos + len(marker))
+    if pos < 0:
+        raise ValueError("Fusion.contentCache 없음")
+    brace = html.find("{", pos + len(marker))
+    cache, _ = json.JSONDecoder().raw_decode(html, brace)
+    cb = cache.get("chartbeat-toppages") or {}
+    for qkey, entry in cb.items():
         try:
-            cache, _ = json.JSONDecoder().raw_decode(html, brace)
-            cb = cache.get("chartbeat-toppages") or {}
-            for qkey, entry in cb.items():
-                try:
-                    q = json.loads(qkey)
-                except Exception:
-                    q = {}
-                if q.get("section") != "오피니언":
-                    continue
-                data = (entry or {}).get("data") or {}
-                for e in data.get("content_elements") or []:
-                    if len(items) >= 7:
-                        break
-                    head = e.get("headlines") or {}
-                    title = head.get("basic") or head.get("mobile") or ""
-                    url = canon_url(
-                        "https://www.chosun.com",
-                        e.get("canonical_url") or e.get("website_url") or "",
-                    )
-                    credits = (e.get("credits") or {}).get("by") or []
-                    author = ""
-                    if credits and isinstance(credits[0], dict):
-                        author = credits[0].get("name") or ""
-                    path = urlsplit(url).path
-                    typ = "사설" if "/editorial/" in path or title.strip().startswith("[사설]") else "칼럼"
-                    pub = iso_to_kst_date(e.get("display_date")) or chosun_url_date(url)
-                    dedupe_add(
-                        items, seen,
-                        make_item("chosun", title, url, typ, author=author, published_date=pub),
-                        7,
-                    )
+            q = json.loads(qkey)
         except Exception:
-            items = []
-
+            q = {}
+        if q.get("section") != section_name:
+            continue
+        if q.get("type") != "story":
+            continue
+        data = (entry or {}).get("data") or {}
+        for e in data.get("content_elements") or []:
+            if len(items) >= 10:
+                break
+            head = e.get("headlines") or {}
+            title = head.get("basic") or head.get("mobile") or ""
+            url = canon_url(
+                "https://www.chosun.com",
+                e.get("canonical_url") or e.get("website_url") or "",
+            )
+            credits = (e.get("credits") or {}).get("by") or []
+            author = ""
+            if credits and isinstance(credits[0], dict):
+                author = credits[0].get("name") or ""
+            typ = opinion_type(title, url)
+            pub = iso_to_kst_date(e.get("display_date")) or chosun_url_date(url)
+            dedupe_add(
+                items, seen,
+                make_item("chosun", category, title, url, typ, author=author,
+                          rank_type="인기", published_date=pub),
+                10,
+            )
     if not items:
-        # HTML 폴백: 오피니언 면의 사설·칼럼 링크
-        try:
-            root = parse_dom(html)
-            for a in collect_links(root, "/opinion/"):
-                if len(items) >= 7:
-                    break
-                title = a.text()
-                if len(title) < 6:
-                    continue
-                url = canon_url("https://www.chosun.com", a.get("href"))
-                path = urlsplit(url).path
-                if not re.search(
-                    r"^/opinion/(editorial|column|chosun_column|taepyeongro|manmulsang|"
-                    r"specialist_column|desk|contribution)/\d{4}/\d{2}/\d{2}/", path
-                ):
-                    continue
-                typ = "사설" if "/editorial/" in path or title.startswith("[사설]") else "칼럼"
-                dedupe_add(items, seen, make_item("chosun", title, url, typ, published_date=chosun_url_date(url)), 7)
-        except Exception:
-            pass
+        raise ValueError(f"chartbeat-toppages에 {section_name} story 없음")
     return items
 
 
 def fetch_chosun():
-    return parse_chosun(get_html("https://www.chosun.com/opinion/"))
+    pages = parallel_get([u for _, u, _ in CHOSUN_PAGES], max_workers=5)
+    cats, errors = {}, {}
+    for category, url, section_name in CHOSUN_PAGES:
+        html = pages.get(url)
+        try:
+            if not html:
+                raise RuntimeError("페이지 요청 실패")
+            cats[category] = parse_chosun_category(html, category, section_name)
+        except Exception as e:  # noqa: BLE001
+            cats[category] = []
+            errors[category] = f"{type(e).__name__}: {e}"[:160]
+    return cats, errors
 
 
 # ---------------------------------------------------------------------------
-# 중앙일보 — "오피니언 많이 본 기사" section.chain_wrap
+# 중앙일보 — "많이 본 기사" ul.rank_list li.card TOP 5 + 같은 페이지 최신 목록 5 (rank_type "최신")
 # ---------------------------------------------------------------------------
 
-def parse_joongang(html):
+JOONGANG_PAGES = [
+    ("politics", "https://www.joongang.co.kr/politics"),
+    ("economy", "https://www.joongang.co.kr/money"),
+    ("society", "https://www.joongang.co.kr/society"),
+    ("culture", "https://www.joongang.co.kr/culture"),
+    ("column", "https://www.joongang.co.kr/opinion"),
+]
+
+
+def parse_joongang_category(html, category):
     items, seen = [], set()
     root = parse_dom(html)
 
-    def add_from(container, limit=5):
-        for a in collect_links(container, "/article/"):
-            if len(items) >= limit:
+    target = None
+    for sec in iter_desc(root, tags={"section"}, cls_has="chain_wrap"):
+        st = first_desc(sec, tags={"strong"}, cls_has="title")
+        stitle = st.text() if st is not None else sec.text()[:40]
+        if "많이 본" in stitle or "많이본" in stitle:
+            target = sec
+            break
+    if target is None:
+        raise ValueError("많이 본 기사 섹션 없음")
+
+    rank_list = first_desc(target, tags={"ul"}, cls_has="rank_list")
+    scope = rank_list if rank_list is not None else target
+    for li in iter_desc(scope, tags={"li"}):
+        if len(items) >= 5:
+            break
+        if "card" not in li.classes():
+            continue
+        h2 = first_desc(li, tags={"h2"}, cls_has="headline")
+        a = first_desc(h2, tags={"a"}) if h2 is not None else None
+        if a is None:
+            continue
+        title = a.text()
+        url = canon_url("https://www.joongang.co.kr", a.get("href"))
+        if not title or "/article/" not in url:
+            continue
+        date_el = first_desc(li, tags={"p"}, cls_has="date")
+        pub = dot_date_to_iso(date_el.text()) if date_el is not None else ""
+        typ = "사설" if title.startswith("[사설]") else "칼럼"
+        author = ""
+        m = re.match(r"^\[([^\]]+)\]\s*", title)
+        if m and m.group(1).endswith("칼럼"):
+            author = m.group(1)[: -len("칼럼")].strip()
+        dedupe_add(
+            items, seen,
+            make_item("joongang", category, title, url, typ, author=author,
+                      rank_type="인기", published_date=pub),
+            5,
+        )
+
+    if not items:
+        raise ValueError("많이 본 기사 카드 없음")
+
+    # 부족한 5건: 같은 페이지의 "최신기사" 목록에서 중복 제외 보충 (rank_type "최신")
+    if len(items) < 10:
+        for a in iter_desc(root, tags={"a"}):
+            if len(items) >= 10:
                 break
+            act = a.get("data-evnt-act") or ""
+            href = a.get("href") or ""
+            if "최신기사" not in act or "/article/" not in href:
+                continue
             title = a.text()
             if not title:
                 continue
-            url = canon_url("https://www.joongang.co.kr", a.get("href"))
+            url = canon_url("https://www.joongang.co.kr", href)
             typ = "사설" if title.startswith("[사설]") else "칼럼"
             author = ""
             m = re.match(r"^\[([^\]]+)\]\s*", title)
             if m and m.group(1).endswith("칼럼"):
                 author = m.group(1)[: -len("칼럼")].strip()
-            dedupe_add(items, seen, make_item("joongang", title, url, typ, author=author), limit)
+            dedupe_add(
+                items, seen,
+                make_item("joongang", category, title, url, typ, author=author,
+                          rank_type="최신", published_date=""),
+                10,
+            )
 
-    target = None
-    for sec in iter_desc(root, tags={"section"}, cls_has="chain_wrap"):
-        text = sec.text()
-        if "오피니언 많이 본 기사" in text or ("오피니언" in text and "많이 본" in text):
-            target = sec
-            break
-    if target is not None:
-        add_from(target, 5)
-
-    if not items:
-        # 폴백: 페이지 안에서 사설·칼럼 표시가 있는 기사 링크
-        for a in collect_links(root, "/article/"):
-            if len(items) >= 5:
+    # 오피니언 면처럼 "최신기사 목록"이 없는 페이지: 같은 페이지의 다른 기사 목록 카드(사설·오늘의 칼럼 등)로 보충
+    if len(items) < 10:
+        for li in iter_desc(root, tags={"li"}, cls_has="card"):
+            if len(items) >= 10:
                 break
+            if target is not None:
+                cur = li
+                inside = False
+                while cur is not None:
+                    if cur is target:
+                        inside = True
+                        break
+                    cur = cur.parent
+                if inside:
+                    continue
+            h2 = first_desc(li, tags={"h2"}, cls_has="headline")
+            a = first_desc(h2, tags={"a"}) if h2 is not None else None
+            if a is None:
+                continue
+            href = a.get("href") or ""
+            if "/article/" not in href:
+                continue
             title = a.text()
             if not title:
                 continue
-            if not (title.startswith("[사설]") or "칼럼" in title or "시선" in title or "노트북" in title):
-                continue
-            url = canon_url("https://www.joongang.co.kr", a.get("href"))
+            url = canon_url("https://www.joongang.co.kr", href)
+            date_el = first_desc(li, tags={"p"}, cls_has="date")
+            pub = dot_date_to_iso(date_el.text()) if date_el is not None else ""
             typ = "사설" if title.startswith("[사설]") else "칼럼"
-            dedupe_add(items, seen, make_item("joongang", title, url, typ), 5)
+            author = ""
+            m = re.match(r"^\[([^\]]+)\]\s*", title)
+            if m and m.group(1).endswith("칼럼"):
+                author = m.group(1)[: -len("칼럼")].strip()
+            dedupe_add(
+                items, seen,
+                make_item("joongang", category, title, url, typ, author=author,
+                          rank_type="최신", published_date=pub),
+                10,
+            )
     return items
 
 
 def fetch_joongang():
-    items = parse_joongang(get_html("https://www.joongang.co.kr/opinion"))
-    return attach_meta_dates(items)
+    pages = parallel_get([u for _, u in JOONGANG_PAGES], max_workers=5)
+    cats, errors = {}, {}
+    for category, url in JOONGANG_PAGES:
+        html = pages.get(url)
+        try:
+            if not html:
+                raise RuntimeError("페이지 요청 실패")
+            cats[category] = parse_joongang_category(html, category)
+        except Exception as e:  # noqa: BLE001
+            cats[category] = []
+            errors[category] = f"{type(e).__name__}: {e}"[:160]
+    return cats, errors
 
 
 # ---------------------------------------------------------------------------
-# 동아일보 — "최근 인기 사설·칼럼" (div.weekly_popuplar_wrap)
+# 동아일보 — 트렌드뉴스 일간(/daily) 5건(인기) + 주간(/weekly) 5건(주간) 합산
 # ---------------------------------------------------------------------------
 
-def parse_donga(html):
-    items, seen = [], set()
+DONGA_DAILY = "https://www.donga.com/news/TrendNews/daily"
+DONGA_WEEKLY = "https://www.donga.com/news/TrendNews/weekly"
+DONGA_FIELDS = {
+    "정치": "politics",
+    "경제": "economy",
+    "사회": "society",
+    "문화": "culture",
+    "오피니언": "column",
+}
+
+
+def parse_donga_trend(html):
     root = parse_dom(html)
-
-    wrap = None
-    for h in iter_desc(root, tags={"h2", "h3", "strong"}):
-        text = h.text()
-        if "인기 사설" in text and ("최근" in text or "인기" in text):
-            wrap = find_ancestor(h, tags={"div"}, cls_has="weekly_popuplar_wrap") or (h.parent.parent if h.parent else None)
-            break
-
-    if wrap is not None:
-        for art in iter_desc(wrap, tags={"article"}, cls_has="news_card"):
-            if len(items) >= 5:
+    out = {k: [] for k in CAT_KEYS}
+    for node in iter_desc(root, tags={"li"}, cls_has="field_news_node"):
+        head = first_desc(node, tags={"h4"}, cls_has="tit")
+        field = head.text() if head is not None else ""
+        cat = DONGA_FIELDS.get(field)
+        if not cat:
+            continue
+        body = first_desc(node, tags={"div"}, cls_has="field_news_body") or node
+        seen = set()
+        for a in collect_links(body, "/article/"):
+            if len(out[cat]) >= 5:
                 break
-            a = None
-            for h4 in iter_desc(art, tags={"h4"}, cls_has="tit"):
-                a = first_desc(h4, tags={"a"})
-                if a is not None:
-                    break
-            if a is None:
-                a = first_desc(art, tags={"a"})
-            if a is None:
+            title_el = first_desc(a, tags={"h5"}, cls_has="tit")
+            title = title_el.text() if title_el is not None else ""
+            if not title:
                 continue
-            title = a.text()
             url = canon_url("https://www.donga.com", a.get("href"))
-            cate_el = first_desc(art, cls_has="cate")
-            cate = cate_el.text() if cate_el is not None else ""
-            typ = "사설" if cate == "사설" or title.startswith("[사설]") else "칼럼"
-            author = ""
             m = re.match(r"^\[([^\]]+)\]", title)
+            author = ""
             if m and "/" in m.group(1):
                 author = m.group(1).split("/")[-1].strip()
-            elif cate and cate not in ("사설", "칼럼", "만평"):
-                author = cate
-            dedupe_add(items, seen, make_item("donga", title, url, typ, author=author, published_date=donga_url_date(url)), 5)
-
-    if not items:
-        for a in collect_links(root, "/news/Opinion/article/"):
-            if len(items) >= 5:
-                break
-            title = a.text()
-            if len(title) < 8:
-                continue
-            url = canon_url("https://www.donga.com", a.get("href"))
-            typ = "사설" if title.startswith("[사설]") else "칼럼"
-            dedupe_add(items, seen, make_item("donga", title, url, typ, published_date=donga_url_date(url)), 5)
-    return items
+            typ = "사설" if title.startswith(("[사설]", "사설")) else "칼럼"
+            item = make_item(
+                "donga", cat, title, url, typ, author=author,
+                rank_type="인기", published_date=donga_url_date(url),
+            )
+            dedupe_add(out[cat], seen, item, 5)
+    return out
 
 
 def fetch_donga():
-    return parse_donga(get_html("https://www.donga.com/news/Opinion"))
+    pages = parallel_get([DONGA_DAILY, DONGA_WEEKLY], max_workers=2)
+    daily_html = pages.get(DONGA_DAILY)
+    weekly_html = pages.get(DONGA_WEEKLY)
+    cats, errors = {}, {}
+    daily = parse_donga_trend(daily_html) if daily_html else {k: [] for k in CAT_KEYS}
+    weekly = parse_donga_trend(weekly_html) if weekly_html else {k: [] for k in CAT_KEYS}
+    if not daily_html and not weekly_html:
+        return {}, {k: "트렌드뉴스 페이지 요청 실패" for k in CAT_KEYS}
+    for cat in CAT_KEYS:
+        items, seen = [], set()
+        for it in daily.get(cat) or []:
+            dedupe_add(items, seen, dict(it), 10)
+        for it in weekly.get(cat) or []:
+            if len(items) >= 10:
+                break
+            w = dict(it)
+            w["rank_type"] = "주간"
+            dedupe_add(items, seen, w, 10)
+        cats[cat] = items
+        if not items:
+            errors[cat] = "일간·주간 트렌드뉴스에서 해당 분야 없음"
+    return cats, errors
 
 
 # ---------------------------------------------------------------------------
-# 한겨레 — "오피니언 전체 많이 본 기사" (ArticleAsideMostReadList_wrap)
+# 한겨레 — "전체 많이 본 기사" ArticleAsideMostReadList_wrap TOP 10
 # ---------------------------------------------------------------------------
 
-def parse_hani(html):
+HANI_PAGES = [
+    ("politics", "https://www.hani.co.kr/arti/politics"),
+    ("economy", "https://www.hani.co.kr/arti/economy"),
+    ("society", "https://www.hani.co.kr/arti/society"),
+    ("culture", "https://www.hani.co.kr/arti/culture"),
+    ("column", "https://www.hani.co.kr/arti/opinion"),
+]
+
+
+def parse_hani_category(html, category):
     items, seen = [], set()
     root = parse_dom(html)
     box = first_desc(root, tags={"div"}, cls_has="ArticleAsideMostReadList_wrap")
-    scope = box if box is not None else root
-
-    links = collect_links(scope, "/arti/opinion/")
-    if not links and box is not None:
-        links = [a for a in iter_desc(box, tags={"a"}) if a.get("href")]
-    for a in links:
+    if box is None:
+        raise ValueError("ArticleAsideMostReadList_wrap 없음")
+    for a in iter_desc(box, tags={"a"}, cls_has="ArticleAsideMostReadList_item"):
         if len(items) >= 10:
             break
         url = canon_url("https://www.hani.co.kr", a.get("href"))
-        if "/arti/opinion/" not in url:
+        if "/arti/" not in url:
             continue
-        title_el = first_desc(a, cls_has="title")
+        title_el = first_desc(a, cls_has="ArticleAsideMostReadList_title")
         if title_el is not None:
             title = title_el.text()
         else:
             title = re.sub(r"^\d+\s*", "", a.text())
         if not title:
             continue
-        typ = "사설" if "/editorial/" in urlsplit(url).path or title.startswith("[사설]") else "칼럼"
-        dedupe_add(items, seen, make_item("hani", title, url, typ), 10)
-
+        num_el = first_desc(a, cls_has="ArticleAsideMostReadList_num")
+        rank_text = num_el.text() if num_el is not None else ""
+        if not rank_text:
+            continue
+        typ = opinion_type(title, url)
+        dedupe_add(
+            items, seen,
+            make_item("hani", category, title, url, typ, rank_type="인기", published_date=""),
+            10,
+        )
     if not items:
-        for a in collect_links(root, "/arti/opinion/"):
-            if len(items) >= 10:
-                break
-            title = re.sub(r"^\d+\s*", "", a.text())
-            if len(title) < 8:
-                continue
-            url = canon_url("https://www.hani.co.kr", a.get("href"))
-            typ = "사설" if "/editorial/" in urlsplit(url).path or title.startswith("[사설]") else "칼럼"
-            dedupe_add(items, seen, make_item("hani", title, url, typ), 10)
+        raise ValueError("많이 본 기사 목록 없음")
     return items
 
 
 def fetch_hani():
-    items = parse_hani(get_html("https://www.hani.co.kr/arti/opinion"))
-    return attach_meta_dates(items)
+    pages = parallel_get([u for _, u in HANI_PAGES], max_workers=5)
+    cats, errors = {}, {}
+    for category, url in HANI_PAGES:
+        html = pages.get(url)
+        try:
+            if not html:
+                raise RuntimeError("페이지 요청 실패")
+            cats[category] = parse_hani_category(html, category)
+        except Exception as e:  # noqa: BLE001
+            cats[category] = []
+            errors[category] = f"{type(e).__name__}: {e}"[:160]
+    return cats, errors
 
 
 # ---------------------------------------------------------------------------
-# 경향신문 — 실시간 랭킹에서 오피니언을 우선 추출, 부족하면 오피니언 면 대표 기사로 보충
+# 경향신문 — 실시간 TOP 20(article:section meta 로 5개 카테고리 분류, "실시간")
+#            + 부족분은 공식 섹션 RSS에서 중복 제외 보충 ("최신")
 # ---------------------------------------------------------------------------
 
 KHAN_REALTIME = "https://www.khan.co.kr/realtime/articles"
-KHAN_OPINION = "https://www.khan.co.kr/opinion"
+KHAN_RSS = [
+    ("politics", "https://www.khan.co.kr/rss/rssdata/politic_news.xml"),
+    ("economy", "https://www.khan.co.kr/rss/rssdata/economy_news.xml"),
+    ("society", "https://www.khan.co.kr/rss/rssdata/society_news.xml"),
+    ("culture", "https://www.khan.co.kr/rss/rssdata/culture_news.xml"),
+    ("column", "https://www.khan.co.kr/rss/rssdata/opinion_news.xml"),
+]
+KHAN_SECTION_MAP = {
+    "정치": "politics",
+    "경제": "economy",
+    "사회": "society",
+    "문화": "culture",
+    "문화생활": "culture",
+    "오피니언": "column",
+}
 
-KHAN_COLUMN_WORDS = (
-    "칼럼", "기자", "여적", "사설", "시선", "노트", "이야기", "길섶", "소소월드",
-    "클리닉", "처방", "백서", "관찰", "일기", "세상", "생각", "비평", "리뷰", "만평",
-)
-KHAN_NON_OPINION = ("속보", "현장", "단독", "포토", "영상", "그래픽", "인포그래픽", "리얼미터", "종합", "계속")
+
+def khan_section_to_cat(section):
+    s = clean(section)
+    if s in KHAN_SECTION_MAP:
+        return KHAN_SECTION_MAP[s]
+    for name, key in KHAN_SECTION_MAP.items():
+        if name and name in s:
+            return key
+    return ""
 
 
-def is_khan_opinion_title(title):
-    t = clean(title)
-    if t.startswith(("사설", "여적", "[사설]", "[여적]")):
-        return True
-    for br in re.findall(r"\[([^\]]+)\]", t):
-        if any(w in br for w in KHAN_NON_OPINION):
+def parse_khan_realtime(html):
+    """실시간 랭킹 목록(전역 20건)에서 기사 (url, title) 만 뽑는다."""
+    root = parse_dom(html)
+    lst = None
+    for d in iter_desc(root, tags={"div"}):
+        if d.get("id") == "dataList" or ("realtime" in d.classes() and "list" in d.classes()):
+            lst = d
+            break
+    scope = lst or root
+    out, seen = [], set()
+    for a in collect_links(scope, "/article/"):
+        url = canon_url("https://www.khan.co.kr", a.get("href"))
+        if "/article/" not in url or url in seen:
             continue
-        if any(w in br for w in KHAN_COLUMN_WORDS):
-            return True
-    return False
+        title = clean(a.get("title") or a.text())
+        if not title:
+            continue
+        seen.add(url)
+        out.append((url, title))
+    return out
 
 
-def parse_khan(realtime_html, opinion_html):
+def classify_khan_urls(urls):
+    """실시간 기사 URL의 category 를 article:section meta 로 판별(모르는 URL만 요청)."""
+    need = [u for u in urls if not CAT_CACHE.get(u)]
+    if need:
+        pages = parallel_get(need, timeout=6, max_workers=6)
+        for u in need:
+            html = pages.get(u)
+            if not html:
+                continue
+            cat = khan_section_to_cat(extract_meta_section(html))
+            if cat:
+                CAT_CACHE[u] = cat
+    return {u: CAT_CACHE.get(u, "") for u in urls}
+
+
+def parse_khan_rss(xml_text, category):
     items, seen = [], set()
-    limit = 7
+    try:
+        root = ET.fromstring(xml_text.strip())
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(f"RSS 파싱 실패: {type(e).__name__}") from e
+    for item in root.iter("item"):
+        if len(items) >= 10:
+            break
+        title = clean(item.findtext("title") or "")
+        link = clean(item.findtext("link") or item.findtext("guid") or "")
+        url = canon_url("https://www.khan.co.kr", link)
+        if not title or "/article/" not in url:
+            continue
+        cat_name = clean(item.findtext("category") or "")
+        typ = "사설" if "사설" in cat_name or title.startswith(("[사설]", "사설")) else "칼럼"
+        creator = ""
+        for el in item:
+            if el.tag.endswith("creator") and (el.text or "").strip():
+                creator = clean(el.text)
+        pub = ""
+        for el in item:
+            if el.tag.endswith("date") or el.tag == "pubDate":
+                pub = iso_to_kst_date(el.text) or rfc822_to_kst_date(el.text)
+                if pub:
+                    break
+        if not pub:
+            pub = khan_url_date(url)
+        author = creator
+        m = re.search(r"\[([^\]]*(?:기자|칼럼)[^\]]*)\]", title)
+        if not author and m:
+            author = m.group(1)
+        dedupe_add(
+            items, seen,
+            make_item("khan", category, title, url, typ, author=author,
+                      rank_type="최신", published_date=pub),
+            10,
+        )
+    return items
 
-    # 1) 실시간 인기 기사 중 오피니언/칼럼/사설 (rank_type = "실시간 인기")
+
+def fetch_khan():
+    rss_urls = [u for _, u in KHAN_RSS]
+    pages = parallel_get([KHAN_REALTIME] + rss_urls, max_workers=6)
+    cats = {k: [] for k in CAT_KEYS}
+    errors = {}
+
+    realtime_html = pages.get(KHAN_REALTIME)
     if realtime_html:
         try:
-            root = parse_dom(realtime_html)
-            lst = None
-            for d in iter_desc(root, tags={"div"}, cls_has="realtime"):
-                if "list" in d.classes():
-                    lst = d
-                    break
-            lst = lst or root
-            for a in collect_links(lst, "/article/"):
-                if len(items) >= limit:
-                    break
-                title = clean(a.get("title") or a.text())
-                if not is_khan_opinion_title(title):
+            pairs = parse_khan_realtime(realtime_html)
+            cat_map = classify_khan_urls([u for u, _ in pairs])
+            seen_map = {k: set() for k in CAT_KEYS}
+            for url, title in pairs:
+                cat = cat_map.get(url, "")
+                if not cat:
                     continue
-                url = canon_url("https://www.khan.co.kr", a.get("href"))
                 typ = "사설" if title.startswith(("[사설]", "사설")) else "칼럼"
                 author = ""
                 m = re.search(r"\[([^\]]*(?:기자|칼럼)[^\]]*)\]", title)
                 if m:
                     author = m.group(1)
                 dedupe_add(
-                    items, seen,
-                    make_item("khan", title, url, typ, author=author, rank_type="실시간 인기", published_date=khan_url_date(url)),
-                    limit,
+                    cats[cat], seen_map[cat],
+                    make_item("khan", cat, title, url, typ, author=author,
+                              rank_type="실시간", published_date=khan_url_date(url)),
+                    10,
                 )
-        except Exception:
-            pass
+        except Exception as e:  # noqa: BLE001
+            errors["realtime"] = f"{type(e).__name__}: {e}"[:160]
+    else:
+        errors["realtime"] = "실시간 페이지 요청 실패"
 
-    # 2) 오피니언 면 대표 기사: 사설 → 여적 → 칼럼 (rank_type = "주요 오피니언")
-    if opinion_html and len(items) < limit:
+    # 부족분: 공식 섹션 RSS 보충 (rank_type "최신")
+    for category, rss_url in KHAN_RSS:
+        if len(cats[category]) >= 10:
+            continue
+        xml_text = pages.get(rss_url)
+        if not xml_text:
+            if not cats[category]:
+                errors[category] = "RSS 요청 실패"
+            continue
         try:
-            root = parse_dom(opinion_html)
+            supp = parse_khan_rss(xml_text, category)
+            seen = {it["url"] for it in cats[category]}
+            for it in supp:
+                dedupe_add(cats[category], seen, it, 10)
+        except Exception as e:  # noqa: BLE001
+            if not cats[category]:
+                errors[category] = f"{type(e).__name__}: {e}"[:160]
 
-            def add_article(a, typ, author=""):
-                title = clean(a.get("title") or a.text())
-                url = canon_url("https://www.khan.co.kr", a.get("href"))
-                dedupe_add(
-                    items, seen,
-                    make_item("khan", title, url, typ, author=author, rank_type="주요 오피니언", published_date=khan_url_date(url)),
-                    limit,
-                )
-
-            # 오늘의 사설
-            for h3 in iter_desc(root, tags={"h3"}):
-                if h3.text() == "사설":
-                    box = h3.parent
-                    if box is not None:
-                        for a in collect_links(box, "/article/"):
-                            add_article(a, "사설")
-                    break
-
-            # 오늘의 여적 (칼럼 유형)
-            yeo = first_desc(root, cls_has="yeojeok")
-            if yeo is not None:
-                for a in collect_links(yeo, "/article/"):
-                    add_article(a, "칼럼", author="여적")
-                    break
-
-            # 오늘의 칼럼
-            for h in iter_desc(root, tags={"h2", "h3"}):
-                if h.text() == "칼럼":
-                    sec = find_ancestor(h, tags={"section"}) or h.parent
-                    if sec is not None:
-                        for art in iter_desc(sec, tags={"article"}):
-                            a = first_desc(art, tags={"a"})
-                            if a is None or "/article/" not in a.get("href"):
-                                continue
-                            issue = first_desc(art, cls_has="issue")
-                            author = issue.text() if issue is not None else ""
-                            add_article(a, "칼럼", author=author)
-                    break
-        except Exception:
-            pass
-
-    return items
-
-
-def fetch_khan():
-    pages = {}
-    with ThreadPoolExecutor(max_workers=2) as ex:
-        futs = {
-            ex.submit(get_html, KHAN_REALTIME, 8): "realtime",
-            ex.submit(get_html, KHAN_OPINION, 8): "opinion",
-        }
-        for f in as_completed(futs):
-            name = futs[f]
-            try:
-                pages[name] = f.result()
-            except Exception:
-                pages[name] = ""
-    if not pages.get("realtime") and not pages.get("opinion"):
-        raise RuntimeError("khan fetch failed")
-    return parse_khan(pages.get("realtime", ""), pages.get("opinion", ""))
+    for cat in CAT_KEYS:
+        if not cats[cat]:
+            errors.setdefault(cat, "실시간·RSS 모두에서 해당 분야 없음")
+    return cats, errors
 
 
 # Display order matches the filter chips.
@@ -738,13 +1001,16 @@ def load_previous(path):
     return None
 
 
-def previous_items_by_source(prev):
+def previous_slices(prev):
+    """이전 문서를 (source, category) 슬라이스로 나눈다."""
     out = {}
     if not prev:
         return out
     for it in prev.get("items") or []:
-        if isinstance(it, dict) and it.get("source"):
-            out.setdefault(it["source"], []).append(it)
+        if isinstance(it, dict) and it.get("source") and it.get("category") in CAT_KEYS:
+            out.setdefault((it["source"], it["category"]), []).append(it)
+    for k in out:
+        out[k].sort(key=lambda x: x.get("rank") or 0)
     return out
 
 
@@ -758,19 +1024,37 @@ def previous_outlets(prev):
     return out
 
 
+def seed_caches(prev):
+    """이전 JSON에서 날짜·카테고리 캐시를 채운다."""
+    DATE_CACHE.clear()
+    CAT_CACHE.clear()
+    if not prev:
+        return
+    for it in prev.get("items") or []:
+        if not isinstance(it, dict):
+            continue
+        u = it.get("url") or ""
+        if not u:
+            continue
+        if it.get("published_date") and u not in DATE_CACHE:
+            DATE_CACHE[u] = it["published_date"]
+        if it.get("source") == "khan" and it.get("category") in CAT_KEYS and u not in CAT_CACHE:
+            CAT_CACHE[u] = it["category"]
+
+
 def signature(doc):
     """updated_at 등 시각 필드를 뺀 내용 서명 — 변경분이 있을 때만 커밋하려고 쓴다."""
     if not doc:
         return ""
     slim = {
         "outlets": [
-            (o.get("key"), o.get("count"), o.get("status"))
+            (o.get("key"), o.get("count"), o.get("status"), o.get("updated_at"))
             for o in (doc.get("outlets") or [])
         ],
         "items": [
             (
-                it.get("source"), it.get("id"), it.get("rank"), it.get("type"),
-                it.get("title"), it.get("url"), it.get("author"),
+                it.get("source"), it.get("category"), it.get("id"), it.get("rank"),
+                it.get("type"), it.get("title"), it.get("url"), it.get("author"),
                 it.get("rank_type"), it.get("published_date"),
             )
             for it in (doc.get("items") or [])
@@ -782,16 +1066,16 @@ def signature(doc):
 
 
 def collect_all():
-    """다섯 언론사를 병렬 수집. 반환: {key: (status, items_or_error)}"""
+    """다섯 신문사를 병렬 수집. 반환: {key: (status, payload_or_error)}"""
     results = {}
     with ThreadPoolExecutor(max_workers=5) as ex:
         futs = {ex.submit(FETCHERS[key]): key for key, *_ in SOURCES}
         for f in as_completed(futs):
             key = futs[f]
             try:
-                items = f.result()
-                if items:
-                    results[key] = ("ok", items)
+                cats, errors = f.result()
+                if any(cats.get(k) for k in CAT_KEYS):
+                    results[key] = ("ok", (cats, errors))
                 else:
                     results[key] = ("empty", "수집된 기사가 없습니다")
             except Exception as e:  # noqa: BLE001
@@ -799,61 +1083,140 @@ def collect_all():
     return results
 
 
+def fill_missing_dates(results):
+    """모든 신문사 결과 중 날짜가 비어 있는 기사의 날짜만 메타에서 채운다."""
+    all_items = []
+    for key, (status, payload) in results.items():
+        if status != "ok":
+            continue
+        cats, _errors = payload
+        for cat in CAT_KEYS:
+            for it in cats.get(cat) or []:
+                if isinstance(it, dict) and not it.get("published_date"):
+                    all_items.append(it)
+    if all_items:
+        attach_meta_dates(all_items)
+
+
 def build_document(results, prev, now_epoch):
-    prev_items = previous_items_by_source(prev)
+    prev_slices = previous_slices(prev)
     prev_outlets = previous_outlets(prev)
 
     items_out = []
     outlets_out = []
     warnings = []
-    ok_count = 0
+    ok_sources = 0
 
     for key, name, short, _fn in SOURCES:
         status, payload = results.get(key, ("error", "수집 시도 없음"))
+        cats = {}
+        errors = {}
         if status == "ok":
-            ok_count += 1
-            outlet_items = payload
-            outlet_status = "ok"
-            updated = now_epoch
-        elif prev_items.get(key):
-            outlet_items = prev_items[key]
-            outlet_status = "stale"
-            updated = int((prev_outlets.get(key) or {}).get("updated_at") or 0)
-            warnings.append(f"{name} 수집 실패 — 직전 정상 데이터 {len(outlet_items)}건 유지 ({payload})")
+            cats, errors = payload
         else:
-            outlet_items = []
-            outlet_status = "error"
-            updated = 0
-            warnings.append(f"{name} 수집 실패 — 보관 중인 데이터 없음 ({payload})")
+            errors = {c: str(payload) for c in CAT_KEYS}
 
-        fresh = []
-        for idx, it in enumerate(outlet_items, 1):
-            if not isinstance(it, dict):
-                continue
-            url = it.get("url") or ""
-            title = it.get("title") or ""
-            if not url.startswith("http") or not title:
-                continue
-            fresh.append({
-                "id": it.get("id") or f"{key}-{idx}",
-                "source": key,
-                "source_name": name,
-                "source_short": short,
-                "rank": idx,
-                "type": it.get("type") if it.get("type") in ("사설", "칼럼") else "칼럼",
-                "title": title,
-                "url": url,
-                "author": it.get("author") or "",
-                "rank_type": it.get("rank_type") or "",
-                "published_date": it.get("published_date") or "",
-            })
-        items_out.extend(fresh)
+        fresh_total = 0
+        stale_cats = 0
+        prev_total = 0
+        counts = {}
+        outlet_updated = now_epoch
+
+        for cat in CAT_KEYS:
+            cat_name = CAT_NAMES[cat]
+            fresh_items = []
+            for it in cats.get(cat) or []:
+                if not isinstance(it, dict):
+                    continue
+                if not (it.get("url") or "").startswith("http") or not it.get("title"):
+                    continue
+                fresh_items.append(it)
+
+            if fresh_items:
+                chosen = fresh_items
+                slice_status_ok = True
+            else:
+                prev_slice = prev_slices.get((key, cat), [])
+                if prev_slice:
+                    chosen = prev_slice
+                    slice_status_ok = False
+                    stale_cats += 1
+                    err_detail = errors.get(cat) or errors.get("realtime") or (
+                        "수집 결과 없음" if status == "ok" else str(payload)
+                    )
+                    warnings.append(
+                        f"{name} {cat_name} 수집 실패 — 직전 정상 데이터 {len(prev_slice)}건 유지 "
+                        f"({err_detail})"
+                    )
+                else:
+                    chosen = []
+                    slice_status_ok = False
+                    if errors.get(cat):
+                        warnings.append(
+                            f"{name} {cat_name} 수집 실패 — 보관 중인 데이터 없음 ({errors.get(cat)})"
+                        )
+
+            fresh_count = 0
+            for idx, it in enumerate(chosen, 1):
+                if not isinstance(it, dict):
+                    continue
+                url = it.get("url") or ""
+                title = it.get("title") or ""
+                if not url.startswith("http") or not title:
+                    continue
+                fresh_count += 1
+                # type 배지(사설/칼럼)는 오피니언 랭킹(칼럼 카테고리)에서만 의미가 있다.
+                # 다른 카테고리(정치·경제·사회·문화예술)는 일반 기사이므로 "기사"로 둔다.
+                if cat == "column":
+                    if it.get("type") in ("사설", "칼럼"):
+                        typ_out = it["type"]
+                    else:
+                        typ_out = "사설" if title.strip().startswith("[사설]") else "칼럼"
+                else:
+                    typ_out = "기사"
+                items_out.append({
+                    "id": it.get("id") or f"{key}-{idx}",
+                    "source": key,
+                    "source_name": name,
+                    "source_short": short,
+                    "category": cat,
+                    "rank": idx,
+                    "type": typ_out,
+                    "title": title,
+                    "url": url,
+                    "author": it.get("author") or "",
+                    "rank_type": it.get("rank_type") or "",
+                    "published_date": it.get("published_date") or "",
+                })
+            counts[cat] = fresh_count
+            if slice_status_ok:
+                fresh_total += fresh_count
+            else:
+                prev_total += fresh_count
+
+        if fresh_total > 0:
+            ok_sources += 1
+        total = fresh_total + prev_total
+        if fresh_total > 0 and stale_cats == 0:
+            outlet_status = "ok"
+            outlet_updated = now_epoch
+        elif fresh_total > 0 and stale_cats > 0:
+            outlet_status = "partial"
+            outlet_updated = now_epoch
+        elif prev_total > 0:
+            outlet_status = "stale"
+            outlet_updated = int((prev_outlets.get(key) or {}).get("updated_at") or 0)
+        else:
+            outlet_status = "error"
+            outlet_updated = 0
+
         outlets_out.append({
             "key": key,
             "name": name,
             "short": short,
-            "count": len(fresh),
-            "updated_at": int(updated),
+            "count": total,
+            "counts": counts,
+            "updated_at": int(outlet_updated),
             "status": outlet_status,
         })
 
@@ -861,35 +1224,42 @@ def build_document(results, prev, now_epoch):
     doc = {
         "updated_at": updated_at,
         "updated_at_kst": datetime.datetime.fromtimestamp(updated_at, KST).strftime("%Y-%m-%d %H:%M"),
+        "categories": [{"key": k, "name": n} for k, n in CATEGORIES],
         "outlets": outlets_out,
         "items": items_out,
     }
-    return doc, warnings, ok_count
+    return doc, warnings, ok_sources
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="5대 신문 인기 사설·칼럼 메타데이터 수집")
+    ap = argparse.ArgumentParser(description="5대 신문 5대 카테고리 인기 기사 메타데이터 수집")
     ap.add_argument("--out", default=DEFAULT_OUT, help="출력 JSON 경로 (docs/data/opinions.json)")
     ap.add_argument("--force", action="store_true", help="변경이 없어도 파일을 다시 쓴다")
     args = ap.parse_args(argv)
 
     out_path = args.out
     prev = load_previous(out_path)
+    seed_caches(prev)
     now_epoch = int(time.time())
 
     results = collect_all()
-    doc, warnings, ok_count = build_document(results, prev, now_epoch)
+    fill_missing_dates(results)
+    doc, warnings, ok_sources = build_document(results, prev, now_epoch)
 
     for w in warnings:
         print(f"::warning::{w}")
 
-    if ok_count == 0:
-        msg = "다섯 언론사 모두 수집에 실패했습니다 — 기존 데이터를 유지하고 종료합니다."
+    if ok_sources == 0:
+        msg = "다섯 신문사 모두 수집에 실패했습니다 — 기존 데이터를 유지하고 종료합니다."
         print(f"::error::{msg}")
         for key, name, _short, _fn in SOURCES:
-            print(f"  - {name}: {results.get(key, ('error', ''))[1]}")
-        if hasattr(sys, "stdout"):
-            pass
+            st, payload = results.get(key, ("error", ""))
+            if st == "ok":
+                _cats, errs = payload
+                detail = "; ".join(f"{CAT_NAMES.get(k, k)}: {v}" for k, v in errs.items())
+                print(f"  - {name}: {detail or st}")
+            else:
+                print(f"  - {name}: {st} / {payload}")
         try:
             summary = os.environ.get("GITHUB_STEP_SUMMARY")
             if summary:
@@ -912,19 +1282,20 @@ def main(argv=None):
         print(f"저장 완료: {out_path} ({len(doc['items'])}건, updated_at_kst={doc['updated_at_kst']})")
 
     for o in doc["outlets"]:
-        print(f"- {o['name']} ({o['key']}): {o['count']}건 · status={o['status']}")
-        if o["status"] != "ok":
-            st, err = results.get(o["key"], ("error", ""))
-            print(f"    상세: {st} / {err}")
+        counts = " ".join(f"{CAT_NAMES[c]}:{o['counts'].get(c, 0)}" for c in CAT_KEYS)
+        print(f"- {o['name']} ({o['key']}): {o['count']}건 ({counts}) · status={o['status']}")
 
     try:
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             lines = ["### 5대 사설·칼럼 수집 결과", "", f"- 기준 시각(KST): {doc['updated_at_kst']}", ""]
-            lines.append("| 언론사 | 수집 건수 | 상태 |")
-            lines.append("| --- | ---: | --- |")
+            lines.append("| 언론사 | " + " | ".join(CAT_NAMES[c] for c in CAT_KEYS) + " | 합계 | 상태 |")
+            lines.append("| --- | " + " | ".join("---:" for _ in CAT_KEYS) + " | ---: | --- |")
             for o in doc["outlets"]:
-                lines.append(f"| {o['name']} | {o['count']} | {o['status']} |")
+                lines.append(
+                    f"| {o['name']} | " + " | ".join(str(o["counts"].get(c, 0)) for c in CAT_KEYS) +
+                    f" | {o['count']} | {o['status']} |"
+                )
             lines.append("")
             if warnings:
                 lines.append("경고:")

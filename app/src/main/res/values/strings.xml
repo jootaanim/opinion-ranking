@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">5대 사설·칼럼</string>
-    <string name="search_hint">제목·필진·언론사 검색</string>
+    <string name="app_name">오늘의 사설·칼럼</string>
+    <string name="search_hint">제목·필진·신문사·분야 검색</string>
     <string name="refresh">새로고침</string>
     <string name="app_info">앱 정보</string>
     <string name="read_toggle">읽음 표시</string>
     <string name="link_menu">원문 링크 메뉴</string>
     <string name="footer_notice">본 앱은 각 언론사의 공식 페이지로 연결합니다.\n기사 본문은 저장·제공하지 않으며, 개인정보를 수집하지 않습니다.</string>
     <string name="info_title">앱 정보</string>
-    <string name="info_message">5대 신문(조선일보·중앙일보·동아일보·경향신문·한겨레)의 인기 사설과 칼럼을 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형·필진·날짜·인기 순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신됩니다.\n\n버전 1.0.0\n개인정보처리방침은 아래 버튼에서 확인할 수 있습니다.</string>
+    <string name="info_message">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야 인기 기사를 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신됩니다.\n• 중앙일보·동아일보·경향신문의 일부 항목은 공식 랭킹이 부족해 ‘최신’·‘주간’·‘실시간’ 배지로 구분해 표시합니다.\n\n버전 1.1.0\n개인정보처리방침은 아래 버튼에서 확인할 수 있습니다.</string>
     <string name="privacy_policy">개인정보처리방침</string>
     <string name="close">닫기</string>
     <string name="empty_loading">불러오는 중…</string>
@@ -22,7 +22,20 @@
     <string name="share_chooser_title">원문 링크 공유</string>
     <string name="menu_copy">원문 링크 복사</string>
     <string name="menu_share">원문 링크 공유</string>
+    <string name="menu_bookmark_on">북마크 저장</string>
+    <string name="menu_bookmark_off">북마크 해제</string>
+    <string name="menu_read_on">읽음으로 표시</string>
+    <string name="menu_read_off">읽지 않음으로 표시</string>
     <string name="no_browser">원문 페이지를 열 수 있는 브라우저가 없어요.</string>
     <string name="offline_suffix"> · 오프라인 데이터</string>
     <string name="stale_suffix"> · 일부 언론사 수집 지연</string>
+    <string name="saved_on">저장했어요</string>
+    <string name="saved_off">저장을 해제했어요</string>
+    <string name="tab_popular">인기</string>
+    <string name="tab_outlet">언론사</string>
+    <string name="tab_search">검색</string>
+    <string name="tab_saved">저장</string>
+    <string name="theme_toggle">다크 모드 전환</string>
+    <string name="open_search">검색 열기</string>
+    <string name="notice_empty">표시할 기사가 없어요.</string>
 </resources>

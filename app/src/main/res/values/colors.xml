@@ -1,22 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 라이트 모드 (미니앱과 같은 차분한 회백색 톤) -->
-    <color name="ground">#F6F7F9</color>
+    <!-- 라이트 모드 — 토스 스타일 (mockup_toss.png 기준) -->
+    <color name="ground">#F2F4F6</color>
     <color name="card">#FFFFFF</color>
-    <color name="fill">#F0F1F4</color>
-    <color name="text_primary">#111214</color>
-    <color name="text_quiet">#6B7078</color>
-    <color name="text_faint">#9AA0A8</color>
-    <color name="key">#111214</color>
-    <color name="on_key">#FFFFFF</color>
+    <color name="card_read">#F7F8FA</color>
+    <color name="fill">#EEF1F4</color>
+    <color name="blue">#3182F6</color>
+    <color name="blue_soft">#E8F3FF</color>
+    <color name="text_primary">#191F28</color>
+    <color name="text_secondary">#6B7684</color>
+    <color name="text_muted">#8B95A1</color>
+    <color name="text_faint">#C4CBD3</color>
+    <color name="text_read">#9AA3AE</color>
+    <color name="chip_bg">#FFFFFF</color>
+    <color name="chip_text">#4E5968</color>
+    <color name="chip_selected_bg">#191F28</color>
+    <color name="chip_selected_text">#FFFFFF</color>
+    <color name="divider">#E3E7EC</color>
     <color name="amber">#A85C00</color>
+    <color name="ripple">#1A191F28</color>
+
+    <!-- 기존 이름 호환 -->
+    <color name="text_quiet">#6B7684</color>
+    <color name="key">#3182F6</color>
+    <color name="on_key">#FFFFFF</color>
 
     <color name="outlet_chosun">#C8322B</color>
     <color name="outlet_joongang">#2F6FEB</color>
     <color name="outlet_donga">#0F8B8D</color>
     <color name="outlet_khan">#7A4BC2</color>
     <color name="outlet_hani">#2E8B57</color>
-    <color name="outlet_other">#6B7078</color>
+    <color name="outlet_other">#6B7684</color>
     <color name="badge_text">#FFFFFF</color>
 
     <color name="icon_bg">#12233F</color>

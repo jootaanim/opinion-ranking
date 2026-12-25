@@ -37,8 +37,8 @@ android {
         applicationId = "com.opinionranking.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.1.2"
     }
 
     signingConfigs {
@@ -48,6 +48,11 @@ android {
                 storePassword = uploadStorePassword
                 keyAlias = uploadKeyAlias
                 keyPassword = uploadKeyPassword
+                // 세 서명 방식을 모두 명시한다: v1(JAR) + v2 + v3.
+                // 일부 제조사 패키지 인스톨러/구형 검증기는 v1을 함께 요구하므로 v1을 끄지 않는다.
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }

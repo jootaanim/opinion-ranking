@@ -1,6 +1,6 @@
 # 신문 집합소 (Sinmun Jiphapso) — 5대 신문 인기 사설·칼럼
 
-조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 10**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.1.1 — 토스 스타일 UI · 블루 레이어 아이콘 · 고정 업로드 서명 키)
+조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 10**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.1.2 — 토스 스타일 UI · 블루 레이어 아이콘 · 고정 업로드 서명 키 · v1+v2+v3 서명)
 
 - 웹 랜딩: <https://jootaanim.github.io/opinion-ranking/>
 - 목록 JSON: <https://jootaanim.github.io/opinion-ranking/data/opinions.json>
@@ -106,7 +106,7 @@ python scripts/collect.py            # 내용이 바뀐 경우에만 저장
 python scripts/collect.py --force    # 항상 다시 저장
 ```
 
-## 안드로이드 앱 (v1.1.1, versionCode 3)
+## 안드로이드 앱 (v1.1.2, versionCode 4)
 
 - 패키지 `com.opinionranking.app`, `minSdk 26`, `targetSdk 36`, Kotlin, Material 3 (DayNight)
 - **토스 스타일 UI** (`mockup_toss.png` 기준): 라이트 배경 `#F2F4F6` / 카드 `#FFFFFF`(20~22dp) / 블루 `#3182F6`, 다크 배경 `#101012` / 카드 `#1C1C21` / 블루 `#4593FC`. 읽은 카드는 `#F7F8FA`+회색 글씨+`✓ 읽음` 칩.
@@ -116,7 +116,7 @@ python scripts/collect.py --force    # 항상 다시 저장
 - 하단 플로팅 탭바 4개: **인기**(랭킹) · **언론사**(5개 신문사 카드 → 신문사별 5대 분야 모아보기) · **검색**(전체 기사 실시간 검색, 제목 하이라이트·결과 카운트) · **저장**(북마크 목록 + 읽은 글 필터·읽음 기록 지우기).
 - 카드 탭 → Chrome Custom Tabs로 공식 원문 열기(자동 읽음 처리), 길게 누르기 → 원문 열기·링크 복사·공유·북마크·읽음 토글.
 - 오프라인 캐시(SharedPreferences), 당겨서 새로고침, 정보 대화상자의 개인정보처리방침 링크, 저작권 안내, 다크 모드 수동 토글.
-- **앱 아이콘**: `downloads/opinion-ranking-icons/icon_1_blue_layers.png`(512×512)을 원본으로 함. 블루 그라디언트 배경(`ic_launcher_background.xml`) + 카드 심볼 전경(`mipmap-*/ic_launcher_foreground.png`, 108dp 캔버스에서 66dp 안전영역 원 안에 들어가도록 배치)의 적응형 아이콘과, 레거시 `mipmap-*/ic_launcher.png`·`ic_launcher_round.png`(원형 마스크)를 함께 둔다.
+- **앱 아이콘**: `downloads/opinion-ranking-icons/icon_1_blue_layers.png`(512×512)을 원본으로 함. 블루 그라디언트 배경(`ic_launcher_background.xml`) + 카드 심볼 전경(`mipmap-*/ic_launcher_foreground.png`, 108dp 캔버스에서 66dp 안전영역 원 안에 들어가도록 배치)의 적응형 아이콘과, 레거시 `mipmap-*/ic_launcher.png`·`ic_launcher_round.png`(원형 마스크), 테마 아이콘용 `mipmap-*/ic_launcher_monochrome.png`(전경 알파 실루엣)를 함께 둔다.
 - **서명 키**: 업로드용 고정 키 `newspaper-hub-upload.jks`(RSA 2048, 10,000일)는 **저장소에 커밋하지 않는다**(`.gitignore`에 `*.jks`·`*.keystore`·`keystore.properties`). `app/build.gradle.kts`는 `RELEASE_SIGNING_PROPERTIES`(properties 파일 경로) 또는 환경 변수 `RELEASE_KEYSTORE_FILE`·`RELEASE_KEYSTORE_PASSWORD`·`RELEASE_KEY_ALIAS`·`RELEASE_KEY_PASSWORD`가 있을 때만 `upload` 서명 설정을 켜고, 없으면 release는 unsigned·debug는 기본 디버그 키로 빌드한다.
 - 로컬 빌드(JDK 17, Android SDK 필요):
 

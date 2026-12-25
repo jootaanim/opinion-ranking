@@ -450,7 +450,7 @@ class HeroCardView(context: Context) : LinearLayout(context) {
         titleView.setTextColor(c.col(if (read) R.color.text_read else R.color.text_primary))
 
         bookmarkBtn.setImageResource(if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark)
-        bookmarkBtn.setColorFilter(c.col(if (saved) R.color.blue else c.col(R.color.text_muted)))
+        bookmarkBtn.setColorFilter(c.col(if (saved) R.color.blue else R.color.text_muted))
         bookmarkBtn.contentDescription = if (saved) "북마크 해제: ${item.title}" else "북마크 저장: ${item.title}"
 
         arrow.setTextColor(c.col(R.color.blue))

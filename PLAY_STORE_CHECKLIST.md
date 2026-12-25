@@ -1,12 +1,12 @@
 # Google Play 스토어 출시 준비 목록 — 신문 집합소 (`com.opinionranking.app`)
 
-현재 저장소의 CI(`android.yml`)는 **Debug APK**(기본 디버그 키 서명)를 빌드하고, 로컬에서는 고정 업로드 키 `newspaper-hub-upload.jks`로 서명한 **Release APK**(`v1.1.2`, versionCode 4)를 빌드합니다. 키 파일과 비밀번호는 저장소 밖(`downloads/opinion-ranking-keystore/`)에만 둡니다.
+현재 저장소의 CI(`android.yml`)는 **Debug APK**(기본 디버그 키 서명)를 빌드하고, 로컬에서는 고정 업로드 키 `newspaper-hub-upload.jks`로 서명한 **Release APK**(`v1.1.3`, versionCode 5)를 빌드합니다. 키 파일과 비밀번호는 저장소 밖(`downloads/opinion-ranking-keystore/`)에만 둡니다.
 Play 스토어에 올리려면 아래 순서로 진행합니다.
 
 ## 이미 준비된 것
 
 - [x] 앱 패키지 ID `com.opinionranking.app` — 한 번 업로드하면 변경 불가
-- [x] `versionCode 4` / `versionName 1.1.2`
+- [x] `versionCode 5` / `versionName 1.1.3`
 - [x] 앱 이름 `신문 집합소`
 - [x] 런처 아이콘: 블루 레이어(적응형 배경 그라디언트 + 카드 전경 + 모노크롬 레이어, 레거시 원형·정사각 PNG), 스토어용 `docs/icon-512.png`
 - [x] 업로드 서명 키 `newspaper-hub-upload.jks`(RSA 2048, 10,000일) 생성·`downloads/opinion-ranking-keystore/`에 보관(저장소 미포함). 업로드 인증서: `upload_certificate.pem`
@@ -56,7 +56,7 @@ Play 스토어에 올리려면 아래 순서로 진행합니다.
 - [ ] Play Console → **앱 만들기** (계정: `psdus` / `psdus0331@gmail.com`)
   - 앱 이름 `신문 집합소`, 기본 언어 한국어, 앱(게임 아님), 무료
 - [ ] **앱 액세스**: 로그인 없음 → "모든 기능이 제한 없이 제공됩니다"
-- [ ] **광고**: "앱에 광고가 포함되어 있지 않습니다" (현재 v1.1.2 기준)
+- [ ] **광고**: "앱에 광고가 포함되어 있지 않습니다" (현재 v1.1.3 기준)
 - [ ] **콘텐츠 등급**: 설문 작성 (뉴스·정보성, 사용자 제작 콘텐츠 없음)
 - [ ] **타깃층**: 만 13세 이상(또는 18세 이상) — 아동 대상 아님
 - [ ] **데이터 안전(Data safety)**:

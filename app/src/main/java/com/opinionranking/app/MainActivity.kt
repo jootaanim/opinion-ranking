@@ -169,6 +169,27 @@ class MainActivity : AppCompatActivity() {
         applyTabVisibility()
         updateTabBar()
         loadInitial()
+        showCrashLogIfAny()
+    }
+
+    /** 최후 안전망: 지난 실행에서 처리되지 않은 예외가 있었다면 복사 가능한 기록으로 보여 준다. */
+    private fun showCrashLogIfAny() {
+        try {
+            val log = CrashLog.take(this) ?: return
+            val summary = log.lineSequence().take(16).joinToString("\n").take(1200)
+            MaterialAlertDialogBuilder(this)
+                .setTitle("지난 실행 오류 기록")
+                .setMessage("앱이 지난번에 예기치 않게 종료됐어요.\n아래 내용을 복사해 보내 주시면 원인을 빨리 찾을 수 있어요.\n\n$summary")
+                .setPositiveButton("오류 기록 복사") { _, _ ->
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("오류 기록", log))
+                    Toast.makeText(this, "오류 기록을 복사했어요", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton(R.string.close, null)
+                .show()
+        } catch (_: Throwable) {
+            // 안전망 자체가 앱 시작을 막지 않게 한다.
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

@@ -1,6 +1,6 @@
 # 신문 집합소 (Sinmun Jiphapso) — 5대 신문 인기 사설·칼럼
 
-조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 10**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.1.2 — 토스 스타일 UI · 블루 레이어 아이콘 · 고정 업로드 서명 키 · v1+v2+v3 서명)
+조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 10**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.1.3 — 토스 스타일 UI · 블루 레이어 아이콘 · 고정 업로드 서명 키 · v1+v2+v3 서명)
 
 - 웹 랜딩: <https://jootaanim.github.io/opinion-ranking/>
 - 목록 JSON: <https://jootaanim.github.io/opinion-ranking/data/opinions.json>
@@ -106,7 +106,7 @@ python scripts/collect.py            # 내용이 바뀐 경우에만 저장
 python scripts/collect.py --force    # 항상 다시 저장
 ```
 
-## 안드로이드 앱 (v1.1.2, versionCode 4)
+## 안드로이드 앱 (v1.1.3, versionCode 5)
 
 - 패키지 `com.opinionranking.app`, `minSdk 26`, `targetSdk 36`, Kotlin, Material 3 (DayNight)
 - **토스 스타일 UI** (`mockup_toss.png` 기준): 라이트 배경 `#F2F4F6` / 카드 `#FFFFFF`(20~22dp) / 블루 `#3182F6`, 다크 배경 `#101012` / 카드 `#1C1C21` / 블루 `#4593FC`. 읽은 카드는 `#F7F8FA`+회색 글씨+`✓ 읽음` 칩.

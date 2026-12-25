@@ -1,6 +1,6 @@
 # 신문 집합소 (Sinmun Jiphapso) — 5대 신문 인기 사설·칼럼
 
-조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 10**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.1.3 — 토스 스타일 UI · 블루 레이어 아이콘 · 고정 업로드 서명 키 · v1+v2+v3 서명)
+조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 20**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.2.0 — 토스 스타일 UI · 분야별·신문사별 상위 20 확장(최대 500건) · 블루 레이어 아이콘 · 고정 업로드 서명 키 · v1+v2+v3 서명)
 
 - 웹 랜딩: <https://jootaanim.github.io/opinion-ranking/>
 - 목록 JSON: <https://jootaanim.github.io/opinion-ranking/data/opinions.json>
@@ -21,7 +21,7 @@
 │  └─ src/main/
 │     ├─ java/com/opinionranking/app/
 │     │  ├─ MainActivity.kt      토스 스타일 UI: 헤더·카테고리 탭·신문사 칩·하단 4탭
-│     │  ├─ ArticleViews.kt      1위 히어로 카드 · 2~10위 카드(북마크·읽음 배지)
+│     │  ├─ ArticleViews.kt      1위 히어로 카드 · 2~20위 카드(북마크·읽음 배지)
 │     │  ├─ Adapters.kt          인기/언론사/언론사 상세/검색·저장 목록 어댑터
 │     │  ├─ Opinion.kt           데이터 모델 + JSON 파서(org.json)
 │     │  ├─ OpinionRepository.kt GitHub Pages JSON 로드 + SharedPreferences 캐시
@@ -57,8 +57,8 @@
     { "key": "column", "name": "칼럼" }
   ],
   "outlets": [
-    { "key": "chosun", "name": "조선일보", "short": "조선", "count": 50,
-      "counts": { "politics": 10, "economy": 10, "society": 10, "culture": 10, "column": 10 },
+    { "key": "chosun", "name": "조선일보", "short": "조선", "count": 100,
+      "counts": { "politics": 20, "economy": 20, "society": 20, "culture": 20, "column": 20 },
       "updated_at": 1798192658, "status": "ok" }
   ],
   "items": [
@@ -80,20 +80,20 @@
 }
 ```
 
-- `rank`: **(신문사 × 카테고리) 안에서의 순위** (1~10).
-- `rank_type`: `인기`(공식 인기·많이 본 랭킹) · `주간`(동아일보 주간 보충) · `실시간`(경향신문 실시간 랭킹) · `최신`(공식 랭킹이 부족해 같은 페이지 최신 목록·섹션 RSS로 보충한 항목).
+- `rank`: **(신문사 × 카테고리) 안에서의 순위** (1~20).
+- `rank_type`: `인기`(공식 인기·많이 본 랭킹) · `주간`(동아일보 주간 보충) · `실시간`(경향신문 실시간 랭킹) · `최신`(공식 랭킹이 20건에 못 미쳐 같은 페이지 최신 목록·공식 섹션 RSS로 보충한 항목). 같은 신문사 안에서도 카테고리마다 20건을 채운 뒤 URL·제목 중복을 제거합니다.
 - `type`: `column`(칼럼) 카테고리에서만 `사설`/`칼럼`, 그 외 카테고리는 `기사`.
 - `outlets[].status`: `ok`(이번 실행 모두 성공) · `partial`(일부 카테고리 실패, 직전 정상 슬라이스 유지) · `stale`(이번 실행 실패, 직전 정상 데이터 유지) · `error`(보관 중인 데이터 없음).
 
 ## 자동 수집 (`scripts/collect.py`)
 
-| 신문사 | 소스 (카테고리별 1페이지) | 수집 규칙 |
+| 신문사 | 소스 (카테고리별 1페이지) | 수집 규칙 (칸당 최대 20건 = `PER_BUCKET`) |
 | --- | --- | --- |
-| 조선일보 | `chosun.com/{politics,economy,national,culture-life,opinion}/` | `Fusion.contentCache["chartbeat-toppages"]` 의 `type:"story"` 쿼리(`정치/조선경제/사회/문화/오피니언` 섹션), 10건, URL 중복 제거 · `인기` |
-| 중앙일보 | `joongang.co.kr/{politics,money,society,culture,opinion}` | 공식 "많이 본 기사" `ul.rank_list li.card` TOP 5(목록 날짜 사용) + 같은 페이지 최신·기사 목록에서 중복 제외 5건 보충 · `인기`/`최신` |
-| 동아일보 | `donga.com/news/TrendNews/{daily,weekly}` | 일간 분야별 5건(`인기`) + 주간 분야별 5건 중복 제외 보충(`주간`), 총 10건 |
+| 조선일보 | `chosun.com/{politics,economy,national,culture-life,opinion}/` + 공식 섹션 RSS 5종(`arc/outboundfeeds/rss/category/…`) | `Fusion.contentCache["chartbeat-toppages"]` 의 `type:"story"` 쿼리(`정치/조선경제/사회/문화/오피니언` 섹션) 인기 10건(`인기`) + 공식 섹션 RSS 최신순에서 중복 제외 보충(`최신`) |
+| 중앙일보 | `joongang.co.kr/{politics,money,society,culture,opinion}` | 공식 "많이 본 기사" `ul.rank_list li.card` TOP 5(목록 날짜 사용) + 같은 페이지 최신기사·기사 목록에서 중복 제외 15건 보충 · `인기`/`최신` |
+| 동아일보 | `donga.com/news/TrendNews/{daily,weekly}` + 공식 섹션 RSS 5종(`rss.donga.com/…`) | 일간 분야별 5건(`인기`) + 주간 분야별 5건 중복 제외 보충(`주간`) + 공식 섹션 RSS 최신순 보충(`최신`, 기사 주소의 섹션 경로로 분야 확인) |
 | 경향신문 | `khan.co.kr/realtime/articles` + 공식 섹션 RSS 5종 | 실시간 TOP 20을 기사 `<meta article:section>`으로 5개 카테고리 분류(`실시간`) + 부족분은 공식 RSS(`politic/economy/society/culture/opinion_news.xml`)로 보충(`최신`). `robots.txt` 금지 경로(`/SecListData.html`, `media.naver.com`)는 사용하지 않음 |
-| 한겨레 | `hani.co.kr/arti/{politics,economy,society,culture,opinion}` | "전체 많이 본 기사" `ArticleAsideMostReadList_wrap` TOP 10 · `인기` |
+| 한겨레 | `hani.co.kr/arti/{politics,economy,society,culture,opinion}` + 공식 섹션 RSS 5종(`hani.co.kr/rss/…`) | "전체 많이 본 기사" `ArticleAsideMostReadList_wrap` TOP 10(`인기`) + 공식 섹션 RSS 최신순 보충(`최신`) |
 
 - 발행일: URL에 날짜가 있는 기사는 URL/목록에서, 나머지(한겨레, 중앙일보 보충분 등)는 기사 `<meta>`의 발행일만 읽어 채웁니다(본문은 읽지 않음). 직전 JSON에서 같은 URL의 날짜·카테고리를 캐시해 신규 URL만 요청합니다.
 - **실패 처리**: 한 신문사·카테고리가 차단·타임아웃·구조 변경으로 실패하면 `::warning::` 로그만 남기고 직전 정상 **해당 슬라이스(신문사×카테고리)** 데이터를 그대로 유지합니다(워크플로는 성공). 다섯 신문사가 모두 실패할 때만 exit 1로 끝나며 기존 파일은 건드리지 않습니다.
@@ -106,13 +106,13 @@ python scripts/collect.py            # 내용이 바뀐 경우에만 저장
 python scripts/collect.py --force    # 항상 다시 저장
 ```
 
-## 안드로이드 앱 (v1.1.3, versionCode 5)
+## 안드로이드 앱 (v1.2.0, versionCode 6)
 
 - 패키지 `com.opinionranking.app`, `minSdk 26`, `targetSdk 36`, Kotlin, Material 3 (DayNight)
 - **토스 스타일 UI** (`mockup_toss.png` 기준): 라이트 배경 `#F2F4F6` / 카드 `#FFFFFF`(20~22dp) / 블루 `#3182F6`, 다크 배경 `#101012` / 카드 `#1C1C21` / 블루 `#4593FC`. 읽은 카드는 `#F7F8FA`+회색 글씨+`✓ 읽음` 칩.
 - 상단 헤더: `신문 집합소` 타이틀 + 검색·다크모드 토글 아이콘 + `• HH:MM 업데이트 · N건` 서브라인.
 - 큰 카테고리 탭 5개(`정치 · 경제 · 사회 · 문화예술 · 칼럼`)와 신문사 알약 칩 6개(`전체 · 조선 · 중앙 · 동아 · 경향 · 한겨레`).
-- 랭킹 리스트: `{카테고리} · 조회 상위 10` 섹션 헤더, **1위 히어로 카드**(🔥 배지 + 원형 1 + 큰 제목 + → 버튼), **2~10위 카드**(블루 순위 숫자 + 메타 + 제목 + 북마크 토글 + ›). `전체` 선택 시 5개 신문사 1위부터 라운드로빈(1위 5곳 → 2위 5곳)으로 섞어 보여 줍니다. `주간`·`실시간`·`최신` 배지로 공식 랭킹과 보충 항목을 정직하게 구분합니다.
+- 랭킹 리스트: `{카테고리} · 조회 상위 20` 섹션 헤더, **1위 히어로 카드**(🔥 배지 + 원형 1 + 큰 제목 + → 버튼), **2~20위 카드**(블루 순위 숫자 + 메타 + 제목 + 북마크 토글 + ›). `전체` 선택 시 5개 신문사 1위부터 라운드로빈(1위 5곳 → 2위 5곳 … 20위)으로 섞어 20건을 보여 줍니다. `주간`·`실시간`·`최신` 배지로 공식 랭킹과 보충 항목을 정직하게 구분합니다.
 - 하단 플로팅 탭바 4개: **인기**(랭킹) · **언론사**(5개 신문사 카드 → 신문사별 5대 분야 모아보기) · **검색**(전체 기사 실시간 검색, 제목 하이라이트·결과 카운트) · **저장**(북마크 목록 + 읽은 글 필터·읽음 기록 지우기).
 - 카드 탭 → Chrome Custom Tabs로 공식 원문 열기(자동 읽음 처리), 길게 누르기 → 원문 열기·링크 복사·공유·북마크·읽음 토글.
 - 오프라인 캐시(SharedPreferences), 당겨서 새로고침, 정보 대화상자의 개인정보처리방침 링크, 저작권 안내, 다크 모드 수동 토글.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """5대 신문(조선일보·중앙일보·동아일보·경향신문·한겨레) 5대 카테고리(정치·경제·사회·문화예술·칼럼)
-인기 기사 메타데이터 수집기.
+인기 기사 메타데이터 수집기 — (신문사 × 카테고리)마다 최대 20건(공식 랭킹 + 정직한 보완).
 
 - 기사 본문·요약은 절대 수집·저장하지 않는다. 제목·유형(사설/칼럼)·필진·날짜·인기 순위·
   원문 URL 같은 메타데이터만 모아 docs/data/opinions.json 에 쓴다.
@@ -61,6 +61,9 @@ CATEGORIES = [
 ]
 CAT_KEYS = [k for k, _ in CATEGORIES]
 CAT_NAMES = dict(CATEGORIES)
+
+# (신문사 × 카테고리) 한 칸에 담는 최대 건수 — 앱의 '조회 상위 20'과 같은 값.
+PER_BUCKET = 20
 
 # 같은 실행 안에서 반복 조회를 피하는 캐시 (이전 JSON에서 채운다)
 DATE_CACHE = {}   # url -> YYYY-MM-DD
@@ -306,14 +309,39 @@ def attach_meta_dates(items, timeout=5):
     return items
 
 
+def title_key(title):
+    """제목 중복 판정용 키 — 공백·문장부호·따옴표를 뺀 소문자 제목."""
+    t = re.sub(r"[\s\"'“”‘’·…\.,!?\-–—\[\]()<>《》|/]", "", (title or "").lower())
+    return t[:120]
+
+
+def seen_from(items):
+    """이미 담은 항목의 URL·제목 키를 dedupe_add 용 seen 집합으로 만든다."""
+    out = set()
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        u = it.get("url") or ""
+        if u:
+            out.add(u)
+        tk = title_key(it.get("title") or "")
+        if tk:
+            out.add("t:" + tk)
+    return out
+
+
 def dedupe_add(items, seen, item, limit=None):
+    """URL 또는 제목(정규화)이 이미 있으면 건너뛰고 담는다."""
     if not item:
         return
     if limit is not None and len(items) >= limit:
         return
-    if item["url"] in seen:
+    url = item["url"]
+    tk = "t:" + title_key(item["title"])
+    if url in seen or tk in seen:
         return
-    seen.add(item["url"])
+    seen.add(url)
+    seen.add(tk)
     items.append(item)
 
 
@@ -459,7 +487,8 @@ def opinion_type(title, url, editorial_markers=("/editorial/",)):
 
 
 # ---------------------------------------------------------------------------
-# 조선일보 — Fusion.contentCache["chartbeat-toppages"] (type:"story", limit:10)
+# 조선일보 — Fusion.contentCache["chartbeat-toppages"] (type:"story", limit:10) 인기 10건
+#            + 공식 섹션 RSS 최신순 보완("최신")으로 20건
 # ---------------------------------------------------------------------------
 
 CHOSUN_PAGES = [
@@ -468,6 +497,14 @@ CHOSUN_PAGES = [
     ("society", "https://www.chosun.com/national/", "사회"),
     ("culture", "https://www.chosun.com/culture-life/", "문화"),
     ("column", "https://www.chosun.com/opinion/", "오피니언"),
+]
+
+CHOSUN_RSS = [
+    ("politics", "https://www.chosun.com/arc/outboundfeeds/rss/category/politics/?outputType=xml"),
+    ("economy", "https://www.chosun.com/arc/outboundfeeds/rss/category/economy/?outputType=xml"),
+    ("society", "https://www.chosun.com/arc/outboundfeeds/rss/category/national/?outputType=xml"),
+    ("culture", "https://www.chosun.com/arc/outboundfeeds/rss/category/culture-life/?outputType=xml"),
+    ("column", "https://www.chosun.com/arc/outboundfeeds/rss/category/opinion/?outputType=xml"),
 ]
 
 
@@ -491,7 +528,7 @@ def parse_chosun_category(html, category, section_name):
             continue
         data = (entry or {}).get("data") or {}
         for e in data.get("content_elements") or []:
-            if len(items) >= 10:
+            if len(items) >= PER_BUCKET:
                 break
             head = e.get("headlines") or {}
             title = head.get("basic") or head.get("mobile") or ""
@@ -509,30 +546,68 @@ def parse_chosun_category(html, category, section_name):
                 items, seen,
                 make_item("chosun", category, title, url, typ, author=author,
                           rank_type="인기", published_date=pub),
-                10,
+                PER_BUCKET,
             )
     if not items:
         raise ValueError(f"chartbeat-toppages에 {section_name} story 없음")
     return items
 
 
+def parse_chosun_rss(xml_text, category, limit=PER_BUCKET):
+    """조선일보 공식 섹션 RSS — 최신순 기사의 제목·링크·발행일 메타데이터만 읽는다. 본문은 읽지 않는다."""
+    items, seen = [], set()
+    try:
+        root = ET.fromstring((xml_text or "").strip())
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(f"RSS 파싱 실패: {type(e).__name__}") from e
+    for item in root.iter("item"):
+        if len(items) >= limit:
+            break
+        title = clean(item.findtext("title") or "")
+        link = clean(item.findtext("link") or item.findtext("guid") or "")
+        url = canon_url("https://www.chosun.com", link)
+        if not title or not url.startswith("http"):
+            continue
+        pub = rfc822_to_kst_date(item.findtext("pubDate") or "") or chosun_url_date(url)
+        typ = opinion_type(title, url)
+        dedupe_add(
+            items, seen,
+            make_item("chosun", category, title, url, typ,
+                      rank_type="최신", published_date=pub),
+            limit,
+        )
+    return items
+
+
 def fetch_chosun():
-    pages = parallel_get([u for _, u, _ in CHOSUN_PAGES], max_workers=5)
+    rss_by_cat = dict(CHOSUN_RSS)
+    urls = [u for _, u, _ in CHOSUN_PAGES] + [u for _, u in CHOSUN_RSS]
+    pages = parallel_get(urls, max_workers=8)
     cats, errors = {}, {}
     for category, url, section_name in CHOSUN_PAGES:
         html = pages.get(url)
         try:
             if not html:
                 raise RuntimeError("페이지 요청 실패")
-            cats[category] = parse_chosun_category(html, category, section_name)
+            items = parse_chosun_category(html, category, section_name)
         except Exception as e:  # noqa: BLE001
             cats[category] = []
             errors[category] = f"{type(e).__name__}: {e}"[:160]
+            continue
+        rss_url = rss_by_cat.get(category)
+        if len(items) < PER_BUCKET and rss_url and pages.get(rss_url):
+            try:
+                seen = seen_from(items)
+                for it in parse_chosun_rss(pages[rss_url], category):
+                    dedupe_add(items, seen, it, PER_BUCKET)
+            except Exception as e:  # noqa: BLE001
+                errors["rss_" + category] = f"{type(e).__name__}: {e}"[:160]
+        cats[category] = items
     return cats, errors
 
 
 # ---------------------------------------------------------------------------
-# 중앙일보 — "많이 본 기사" ul.rank_list li.card TOP 5 + 같은 페이지 최신 목록 5 (rank_type "최신")
+# 중앙일보 — "많이 본 기사" ul.rank_list li.card TOP 5(인기) + 같은 페이지 최신 목록 최대 15건(최신) = 20건
 # ---------------------------------------------------------------------------
 
 JOONGANG_PAGES = [
@@ -590,10 +665,10 @@ def parse_joongang_category(html, category):
     if not items:
         raise ValueError("많이 본 기사 카드 없음")
 
-    # 부족한 5건: 같은 페이지의 "최신기사" 목록에서 중복 제외 보충 (rank_type "최신")
-    if len(items) < 10:
+    # 부족한 건: 같은 페이지의 "최신기사" 목록에서 중복 제외 보충 (rank_type "최신")
+    if len(items) < PER_BUCKET:
         for a in iter_desc(root, tags={"a"}):
-            if len(items) >= 10:
+            if len(items) >= PER_BUCKET:
                 break
             act = a.get("data-evnt-act") or ""
             href = a.get("href") or ""
@@ -612,13 +687,13 @@ def parse_joongang_category(html, category):
                 items, seen,
                 make_item("joongang", category, title, url, typ, author=author,
                           rank_type="최신", published_date=""),
-                10,
+                PER_BUCKET,
             )
 
     # 오피니언 면처럼 "최신기사 목록"이 없는 페이지: 같은 페이지의 다른 기사 목록 카드(사설·오늘의 칼럼 등)로 보충
-    if len(items) < 10:
+    if len(items) < PER_BUCKET:
         for li in iter_desc(root, tags={"li"}, cls_has="card"):
-            if len(items) >= 10:
+            if len(items) >= PER_BUCKET:
                 break
             if target is not None:
                 cur = li
@@ -652,7 +727,7 @@ def parse_joongang_category(html, category):
                 items, seen,
                 make_item("joongang", category, title, url, typ, author=author,
                           rank_type="최신", published_date=pub),
-                10,
+                PER_BUCKET,
             )
     return items
 
@@ -674,6 +749,7 @@ def fetch_joongang():
 
 # ---------------------------------------------------------------------------
 # 동아일보 — 트렌드뉴스 일간(/daily) 5건(인기) + 주간(/weekly) 5건(주간) 합산
+#            + 공식 섹션 RSS 최신순 보완(최신)으로 20건
 # ---------------------------------------------------------------------------
 
 DONGA_DAILY = "https://www.donga.com/news/TrendNews/daily"
@@ -685,6 +761,14 @@ DONGA_FIELDS = {
     "문화": "culture",
     "오피니언": "column",
 }
+# (카테고리, RSS 주소, 기사 주소의 섹션 경로) — RSS에 다른 분야 기사가 섞여 오므로 경로로 거른다.
+DONGA_RSS = [
+    ("politics", "https://rss.donga.com/politics.xml", "Politics"),
+    ("economy", "https://rss.donga.com/economy.xml", "Economy"),
+    ("society", "https://rss.donga.com/national.xml", "Society"),
+    ("culture", "https://rss.donga.com/culture.xml", "Culture"),
+    ("column", "https://rss.donga.com/editorials.xml", "Opinion"),
+]
 
 
 def parse_donga_trend(html):
@@ -719,8 +803,42 @@ def parse_donga_trend(html):
     return out
 
 
+def parse_donga_rss(xml_text, category, section_seg, limit=PER_BUCKET):
+    """동아일보 공식 섹션 RSS — 최신순 기사의 제목·링크·발행일 메타데이터만 읽는다. 본문·요약은 읽지 않는다."""
+    items, seen = [], set()
+    try:
+        root = ET.fromstring((xml_text or "").strip())
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(f"RSS 파싱 실패: {type(e).__name__}") from e
+    for item in root.iter("item"):
+        if len(items) >= limit:
+            break
+        title = clean(item.findtext("title") or "")
+        link = clean(item.findtext("link") or item.findtext("guid") or "")
+        url = canon_url("https://www.donga.com", link)
+        if not title or "/article/" not in url:
+            continue
+        if f"/news/{section_seg}/" not in url:
+            continue
+        typ = "사설" if title.startswith(("[사설]", "사설")) else "칼럼"
+        author = ""
+        m = re.match(r"^\[([^\]]+)\]", title)
+        if m and "/" in m.group(1):
+            author = m.group(1).split("/")[-1].strip()
+        pub = rfc822_to_kst_date(item.findtext("pubDate") or "") or donga_url_date(url)
+        dedupe_add(
+            items, seen,
+            make_item("donga", category, title, url, typ, author=author,
+                      rank_type="최신", published_date=pub),
+            limit,
+        )
+    return items
+
+
 def fetch_donga():
-    pages = parallel_get([DONGA_DAILY, DONGA_WEEKLY], max_workers=2)
+    rss_by_cat = {c: (u, seg) for c, u, seg in DONGA_RSS}
+    urls = [DONGA_DAILY, DONGA_WEEKLY] + [u for _, u, _ in DONGA_RSS]
+    pages = parallel_get(urls, max_workers=7)
     daily_html = pages.get(DONGA_DAILY)
     weekly_html = pages.get(DONGA_WEEKLY)
     cats, errors = {}, {}
@@ -731,13 +849,20 @@ def fetch_donga():
     for cat in CAT_KEYS:
         items, seen = [], set()
         for it in daily.get(cat) or []:
-            dedupe_add(items, seen, dict(it), 10)
+            dedupe_add(items, seen, dict(it), PER_BUCKET)
         for it in weekly.get(cat) or []:
-            if len(items) >= 10:
+            if len(items) >= PER_BUCKET:
                 break
             w = dict(it)
             w["rank_type"] = "주간"
-            dedupe_add(items, seen, w, 10)
+            dedupe_add(items, seen, w, PER_BUCKET)
+        rss_url, seg = rss_by_cat[cat]
+        if len(items) < PER_BUCKET and pages.get(rss_url):
+            try:
+                for it in parse_donga_rss(pages[rss_url], cat, seg):
+                    dedupe_add(items, seen, it, PER_BUCKET)
+            except Exception as e:  # noqa: BLE001
+                errors["rss_" + cat] = f"{type(e).__name__}: {e}"[:160]
         cats[cat] = items
         if not items:
             errors[cat] = "일간·주간 트렌드뉴스에서 해당 분야 없음"
@@ -745,7 +870,8 @@ def fetch_donga():
 
 
 # ---------------------------------------------------------------------------
-# 한겨레 — "전체 많이 본 기사" ArticleAsideMostReadList_wrap TOP 10
+# 한겨레 — "전체 많이 본 기사" ArticleAsideMostReadList_wrap TOP 10(인기)
+#          + 공식 섹션 RSS 최신순 보완(최신)으로 20건
 # ---------------------------------------------------------------------------
 
 HANI_PAGES = [
@@ -754,6 +880,13 @@ HANI_PAGES = [
     ("society", "https://www.hani.co.kr/arti/society"),
     ("culture", "https://www.hani.co.kr/arti/culture"),
     ("column", "https://www.hani.co.kr/arti/opinion"),
+]
+HANI_RSS = [
+    ("politics", "https://www.hani.co.kr/rss/politics/"),
+    ("economy", "https://www.hani.co.kr/rss/economy/"),
+    ("society", "https://www.hani.co.kr/rss/society/"),
+    ("culture", "https://www.hani.co.kr/rss/culture/"),
+    ("column", "https://www.hani.co.kr/rss/opinion/"),
 ]
 
 
@@ -764,7 +897,7 @@ def parse_hani_category(html, category):
     if box is None:
         raise ValueError("ArticleAsideMostReadList_wrap 없음")
     for a in iter_desc(box, tags={"a"}, cls_has="ArticleAsideMostReadList_item"):
-        if len(items) >= 10:
+        if len(items) >= PER_BUCKET:
             break
         url = canon_url("https://www.hani.co.kr", a.get("href"))
         if "/arti/" not in url:
@@ -784,25 +917,67 @@ def parse_hani_category(html, category):
         dedupe_add(
             items, seen,
             make_item("hani", category, title, url, typ, rank_type="인기", published_date=""),
-            10,
+            PER_BUCKET,
         )
     if not items:
         raise ValueError("많이 본 기사 목록 없음")
     return items
 
 
+def parse_hani_rss(xml_text, category, limit=PER_BUCKET):
+    """한겨레 공식 섹션 RSS — 최신순 기사의 제목·링크 메타데이터만 읽는다. 본문·요약은 읽지 않는다.
+    한겨레 RSS에는 발행일이 없어 날짜는 나중에 기사 <meta>만으로 채운다(attach_meta_dates)."""
+    items, seen = [], set()
+    try:
+        root = ET.fromstring((xml_text or "").strip())
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(f"RSS 파싱 실패: {type(e).__name__}") from e
+    for item in root.iter("item"):
+        if len(items) >= limit:
+            break
+        title = clean(item.findtext("title") or "")
+        link = clean(item.findtext("link") or item.findtext("guid") or "")
+        url = canon_url("https://www.hani.co.kr", link)
+        if not title or "/arti/" not in url:
+            continue
+        typ = opinion_type(title, url)
+        author = ""
+        m = re.search(r"\[([^\]]*(?:기자|칼럼)[^\]]*)\]", title)
+        if m:
+            author = m.group(1)
+        dedupe_add(
+            items, seen,
+            make_item("hani", category, title, url, typ, author=author,
+                      rank_type="최신", published_date=""),
+            limit,
+        )
+    return items
+
+
 def fetch_hani():
-    pages = parallel_get([u for _, u in HANI_PAGES], max_workers=5)
+    rss_by_cat = dict(HANI_RSS)
+    urls = [u for _, u in HANI_PAGES] + [u for _, u in HANI_RSS]
+    pages = parallel_get(urls, max_workers=8)
     cats, errors = {}, {}
     for category, url in HANI_PAGES:
         html = pages.get(url)
         try:
             if not html:
                 raise RuntimeError("페이지 요청 실패")
-            cats[category] = parse_hani_category(html, category)
+            items = parse_hani_category(html, category)
         except Exception as e:  # noqa: BLE001
             cats[category] = []
             errors[category] = f"{type(e).__name__}: {e}"[:160]
+            continue
+        rss_url = rss_by_cat.get(category)
+        if len(items) < PER_BUCKET and rss_url and pages.get(rss_url):
+            try:
+                seen = seen_from(items)
+                for it in parse_hani_rss(pages[rss_url], category):
+                    dedupe_add(items, seen, it, PER_BUCKET)
+            except Exception as e:  # noqa: BLE001
+                errors["rss_" + category] = f"{type(e).__name__}: {e}"[:160]
+        cats[category] = items
     return cats, errors
 
 
@@ -883,7 +1058,7 @@ def parse_khan_rss(xml_text, category):
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"RSS 파싱 실패: {type(e).__name__}") from e
     for item in root.iter("item"):
-        if len(items) >= 10:
+        if len(items) >= PER_BUCKET:
             break
         title = clean(item.findtext("title") or "")
         link = clean(item.findtext("link") or item.findtext("guid") or "")
@@ -912,7 +1087,7 @@ def parse_khan_rss(xml_text, category):
             items, seen,
             make_item("khan", category, title, url, typ, author=author,
                       rank_type="최신", published_date=pub),
-            10,
+            PER_BUCKET,
         )
     return items
 
@@ -942,7 +1117,7 @@ def fetch_khan():
                     cats[cat], seen_map[cat],
                     make_item("khan", cat, title, url, typ, author=author,
                               rank_type="실시간", published_date=khan_url_date(url)),
-                    10,
+                    PER_BUCKET,
                 )
         except Exception as e:  # noqa: BLE001
             errors["realtime"] = f"{type(e).__name__}: {e}"[:160]
@@ -951,7 +1126,7 @@ def fetch_khan():
 
     # 부족분: 공식 섹션 RSS 보충 (rank_type "최신")
     for category, rss_url in KHAN_RSS:
-        if len(cats[category]) >= 10:
+        if len(cats[category]) >= PER_BUCKET:
             continue
         xml_text = pages.get(rss_url)
         if not xml_text:
@@ -960,9 +1135,9 @@ def fetch_khan():
             continue
         try:
             supp = parse_khan_rss(xml_text, category)
-            seen = {it["url"] for it in cats[category]}
+            seen = seen_from(cats[category])
             for it in supp:
-                dedupe_add(cats[category], seen, it, 10)
+                dedupe_add(cats[category], seen, it, PER_BUCKET)
         except Exception as e:  # noqa: BLE001
             if not cats[category]:
                 errors[category] = f"{type(e).__name__}: {e}"[:160]
@@ -1157,7 +1332,7 @@ def build_document(results, prev, now_epoch):
                         )
 
             fresh_count = 0
-            for idx, it in enumerate(chosen, 1):
+            for idx, it in enumerate(chosen[:PER_BUCKET], 1):
                 if not isinstance(it, dict):
                     continue
                 url = it.get("url") or ""

@@ -396,7 +396,7 @@ class MainActivity : AppCompatActivity() {
         }
         outletListPane.addView(head)
         val headSub = styledText(
-            "신문사를 누르면 정치·경제·사회·문화예술·칼럼 상위 10을 모아 봅니다",
+            "신문사를 누르면 정치·경제·사회·문화예술·칼럼 상위 20을 모아 봅니다",
             12.5f, col(R.color.text_secondary), false,
         ).apply { setPadding(dp(20f), dp(4f), dp(20f), dp(10f)) }
         outletListPane.addView(headSub)
@@ -933,7 +933,7 @@ class MainActivity : AppCompatActivity() {
                 ForegroundColorSpan(col(R.color.blue)),
                 0, catName.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
-            append(" · 조회 상위 10")
+            append(" · 조회 상위 20")
         }
         sectionSub.text = if (sourceFilter == "all") "5개 신문사 인기순" else "${outletFullName(sourceFilter)} 인기순"
 
@@ -962,16 +962,16 @@ class MainActivity : AppCompatActivity() {
             .filter { sourceFilter == "all" || it.source == sourceFilter }
             .filter { category != "column" || typeFilter == "all" || it.type == typeFilter }
             .toList()
-        if (sourceFilter != "all") return pool.sortedBy { it.rank }.take(10)
+        if (sourceFilter != "all") return pool.sortedBy { it.rank }.take(TOP_N)
 
         // 전체: 1위 5곳 → 2위 5곳 … 라운드로빈으로 고르게 섞는다.
         val bySource = pool.groupBy { it.source }
         val out = ArrayList<Opinion>()
-        for (r in 1..10) {
+        for (r in 1..TOP_N) {
             for (s in OpinionParser.OUTLET_ORDER) {
                 val item = bySource[s]?.firstOrNull { it.rank == r }
                 if (item != null) out.add(item)
-                if (out.size >= 10) return out
+                if (out.size >= TOP_N) return out
             }
         }
         return out
@@ -1212,6 +1212,9 @@ class MainActivity : AppCompatActivity() {
         private const val TAB_OUTLET = 1
         private const val TAB_SEARCH = 2
         private const val TAB_SAVED = 3
+
+        /** 인기 탭·신문사 필터가 보여 주는 최대 건수 — 수집기 PER_BUCKET(20)과 같은 값. */
+        private const val TOP_N = 20
 
         private const val SAVED_BOOKMARKS = "bookmarks"
         private const val SAVED_READ = "read"

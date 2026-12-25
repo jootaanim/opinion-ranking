@@ -33,7 +33,7 @@ fun highlightText(text: String, query: String): CharSequence {
 }
 
 /**
- * 순위 카드(2~10위). 왼쪽 순위 숫자 + 메타(신문사·유형·날짜·배지) + 제목 + 북마크 + ›.
+ * 순위 카드(2~20위). 왼쪽 순위 숫자 + 메타(신문사·유형·날짜·배지) + 제목 + 북마크 + ›.
  * 토스 스타일: 흰 카드(20dp), 읽은 카드는 #F7F8FA 에 회색 텍스트 + ✓ 읽음 칩.
  */
 class CompactCardView(context: Context) : LinearLayout(context) {
@@ -66,7 +66,7 @@ class CompactCardView(context: Context) : LinearLayout(context) {
         isLongClickable = true
 
         rankView.apply {
-            layoutParams = LinearLayout.LayoutParams(context.dp(36f), LinearLayout.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(context.dp(40f), LinearLayout.LayoutParams.WRAP_CONTENT)
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f)
             typeface = context.boldTypeface()

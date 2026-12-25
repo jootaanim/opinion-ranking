@@ -1,0 +1,51 @@
+# 5대 신문(조선·중앙·동아·경향·한겨레) 인기 사설·칼럼 메타데이터를 30분마다 모아
+# docs/data/opinions.json 에 커밋한다. (기사 본문은 수집하지 않음)
+# 한 언론사가 실패해도 경고만 남기고 직전 정상 데이터를 유지하며, 변경분이 있을 때만 커밋한다.
+name: collect
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/collect.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-opinions
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 설치
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 의존성 설치
+        run: pip install -r requirements.txt
+
+      - name: 사설·칼럼 수집
+        run: python scripts/collect.py
+
+      - name: 변경분 커밋·푸시
+        run: |
+          if git diff --quiet -- docs/data/opinions.json; then
+            echo "변경 없음 — 커밋하지 않습니다."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/opinions.json
+          git commit -m "data: 사설·칼럼 목록 갱신 ($(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST'))"
+          git push

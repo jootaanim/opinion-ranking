@@ -658,7 +658,7 @@ def parse_joongang_category(html, category):
 
 
 def fetch_joongang():
-    pages = parallel_get([u for _, u in JOONGANG_PAGES], max_workers=5)
+    pages = parallel_get([u for _, u in JOONGANG_PAGES], timeout=20, max_workers=5)
     cats, errors = {}, {}
     for category, url in JOONGANG_PAGES:
         html = pages.get(url)
@@ -1077,7 +1077,7 @@ def collect_all():
                 if any(cats.get(k) for k in CAT_KEYS):
                     results[key] = ("ok", (cats, errors))
                 else:
-                    results[key] = ("empty", "수집된 기사가 없습니다")
+                    results[key] = ("empty", (cats, errors))
             except Exception as e:  # noqa: BLE001
                 results[key] = ("error", f"{type(e).__name__}: {e}"[:160])
     return results
@@ -1111,7 +1111,7 @@ def build_document(results, prev, now_epoch):
         status, payload = results.get(key, ("error", "수집 시도 없음"))
         cats = {}
         errors = {}
-        if status == "ok":
+        if status in ("ok", "empty"):
             cats, errors = payload
         else:
             errors = {c: str(payload) for c in CAT_KEYS}
@@ -1142,7 +1142,7 @@ def build_document(results, prev, now_epoch):
                     slice_status_ok = False
                     stale_cats += 1
                     err_detail = errors.get(cat) or errors.get("realtime") or (
-                        "수집 결과 없음" if status == "ok" else str(payload)
+                        str(payload) if status not in ("ok", "empty") else "수집 결과 없음"
                     )
                     warnings.append(
                         f"{name} {cat_name} 수집 실패 — 직전 정상 데이터 {len(prev_slice)}건 유지 "
@@ -1254,7 +1254,7 @@ def main(argv=None):
         print(f"::error::{msg}")
         for key, name, _short, _fn in SOURCES:
             st, payload = results.get(key, ("error", ""))
-            if st == "ok":
+            if st in ("ok", "empty"):
                 _cats, errs = payload
                 detail = "; ".join(f"{CAT_NAMES.get(k, k)}: {v}" for k, v in errs.items())
                 print(f"  - {name}: {detail or st}")

@@ -282,7 +282,7 @@ class HeroCardView(context: Context) : LinearLayout(context) {
             includeFontPadding = false
             letterSpacing = -0.015f
             setPadding(context.dp(10f), context.dp(5f), context.dp(10f), context.dp(5f))
-            background = context.rounded(c.col(R.color.blue), 9f)
+            background = context.rounded(context.col(R.color.blue), 9f)
         }
         topRow.addView(badge)
 
@@ -295,9 +295,9 @@ class HeroCardView(context: Context) : LinearLayout(context) {
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = context.boldTypeface()
-            setTextColor(c.col(R.color.blue))
+            setTextColor(context.col(R.color.blue))
             includeFontPadding = false
-            background = context.circle(c.col(R.color.blue_soft))
+            background = context.circle(context.col(R.color.blue_soft))
         }
         topRow.addView(rankBall)
 
@@ -386,8 +386,8 @@ class HeroCardView(context: Context) : LinearLayout(context) {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = context.boldTypeface()
             includeFontPadding = false
-            setTextColor(c.col(R.color.blue))
-            background = context.circle(c.col(R.color.blue_soft))
+            setTextColor(context.col(R.color.blue))
+            background = context.circle(context.col(R.color.blue_soft))
         }
         metaRow.addView(arrow)
 

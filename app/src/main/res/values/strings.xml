@@ -6,9 +6,9 @@
     <string name="app_info">앱 정보</string>
     <string name="read_toggle">읽음 표시</string>
     <string name="link_menu">원문 링크 메뉴</string>
-    <string name="footer_notice">본 앱은 각 언론사의 공식 페이지로 연결합니다.\n기사 본문은 저장·제공하지 않으며, 개인정보를 수집하지 않습니다.</string>
+    <string name="footer_notice">본 앱은 각 언론사의 공식 페이지로 연결합니다.\n기사 본문은 저장·제공하지 않으며, 하단 광고는 Google AdMob이 게재합니다.</string>
     <string name="info_title">앱 정보</string>
-    <string name="info_message">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야를 분야별·신문사별 상위 20건까지 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신됩니다.\n• 공식 랭킹이 20건에 못 미치는 항목은 ‘최신’·‘주간’·‘실시간’ 배지로 구분해 표시합니다.\n\n버전 1.2.0\n개인정보처리방침은 아래 버튼에서 확인할 수 있습니다.</string>
+    <string name="info_message">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야를 분야별·신문사별 상위 20건까지 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신됩니다.\n• 공식 랭킹이 20건에 못 미치는 항목은 ‘최신’·‘주간’·‘실시간’ 배지로 구분해 표시합니다.\n• 하단 배너 광고는 Google AdMob이 게재하며, 광고 맞춤설정에 광고 식별자(AD ID)가 사용될 수 있습니다.\n\n버전 1.2.1\n개인정보처리방침은 아래 버튼에서 확인할 수 있습니다.</string>
     <string name="privacy_policy">개인정보처리방침</string>
     <string name="close">닫기</string>
     <string name="empty_loading">불러오는 중…</string>
@@ -38,4 +38,7 @@
     <string name="theme_toggle">다크 모드 전환</string>
     <string name="open_search">검색 열기</string>
     <string name="notice_empty">표시할 기사가 없어요.</string>
+
+    <!-- 광고: AdMob 배너 광고 단위 banner_main (1.2.1부터 실제 AdMob ID, 앱 ID는 AndroidManifest.xml) -->
+    <string name="admob_banner_unit_id" translatable="false">ca-app-pub-4656291081553950/6601237099</string>
 </resources>

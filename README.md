@@ -1,6 +1,6 @@
 # 신문 집합소 (Sinmun Jiphapso) — 5대 신문 인기 사설·칼럼
 
-조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 20**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.2.0 — 토스 스타일 UI · 분야별·신문사별 상위 20 확장(최대 500건) · 블루 레이어 아이콘 · 고정 업로드 서명 키 · v1+v2+v3 서명)
+조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 20**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.2.1 — 토스 스타일 UI · 분야별·신문사별 상위 20 확장(최대 500건) · 하단 배너 광고(Google AdMob) · 블루 레이어 아이콘 · 고정 업로드 서명 키 · v1+v2+v3 서명)
 
 - 웹 랜딩: <https://jootaanim.github.io/opinion-ranking/>
 - 목록 JSON: <https://jootaanim.github.io/opinion-ranking/data/opinions.json>
@@ -106,7 +106,7 @@ python scripts/collect.py            # 내용이 바뀐 경우에만 저장
 python scripts/collect.py --force    # 항상 다시 저장
 ```
 
-## 안드로이드 앱 (v1.2.0, versionCode 6)
+## 안드로이드 앱 (v1.2.1, versionCode 7)
 
 - 패키지 `com.opinionranking.app`, `minSdk 26`, `targetSdk 36`, Kotlin, Material 3 (DayNight)
 - **토스 스타일 UI** (`mockup_toss.png` 기준): 라이트 배경 `#F2F4F6` / 카드 `#FFFFFF`(20~22dp) / 블루 `#3182F6`, 다크 배경 `#101012` / 카드 `#1C1C21` / 블루 `#4593FC`. 읽은 카드는 `#F7F8FA`+회색 글씨+`✓ 읽음` 칩.
@@ -114,6 +114,7 @@ python scripts/collect.py --force    # 항상 다시 저장
 - 큰 카테고리 탭 5개(`정치 · 경제 · 사회 · 문화예술 · 칼럼`)와 신문사 알약 칩 6개(`전체 · 조선 · 중앙 · 동아 · 경향 · 한겨레`).
 - 랭킹 리스트: `{카테고리} · 조회 상위 20` 섹션 헤더, **1위 히어로 카드**(🔥 배지 + 원형 1 + 큰 제목 + → 버튼), **2~20위 카드**(블루 순위 숫자 + 메타 + 제목 + 북마크 토글 + ›). `전체` 선택 시 5개 신문사 1위부터 라운드로빈(1위 5곳 → 2위 5곳 … 20위)으로 섞어 20건을 보여 줍니다. `주간`·`실시간`·`최신` 배지로 공식 랭킹과 보충 항목을 정직하게 구분합니다.
 - 하단 플로팅 탭바 4개: **인기**(랭킹) · **언론사**(5개 신문사 카드 → 신문사별 5대 분야 모아보기) · **검색**(전체 기사 실시간 검색, 제목 하이라이트·결과 카운트) · **저장**(북마크 목록 + 읽은 글 필터·읽음 기록 지우기).
+- **하단 배너 광고(v1.2.1)**: 하단 탭바 바로 위에 Google AdMob 적응형 배너 슬롯. 상단 1dp 구분선, 로드 전·실패 시 `GONE`(공간을 차지하지 않음), 로드되면 배너 높이만큼 목록 하단 여백을 늘려 마지막 카드가 가려지지 않게 합니다. `MobileAds.initialize`는 `MainActivity`에서 1회, `AdView`는 `onResume`/`onPause`/`onDestroy`에 맞춰 정리합니다. 앱 ID는 `build.gradle.kts`의 `manifestPlaceholders["admobAppId"]`(릴리스 `ca-app-pub-4656291081553950~1540482109` / 디버그 Google 테스트 ID), 배너 단위 ID는 `res/values/strings.xml`(릴리스 `ca-app-pub-4656291081553950/6601237099` / `src/debug/res/values/strings.xml` 테스트 ID).
 - 카드 탭 → Chrome Custom Tabs로 공식 원문 열기(자동 읽음 처리), 길게 누르기 → 원문 열기·링크 복사·공유·북마크·읽음 토글.
 - 오프라인 캐시(SharedPreferences), 당겨서 새로고침, 정보 대화상자의 개인정보처리방침 링크, 저작권 안내, 다크 모드 수동 토글.
 - **앱 아이콘**: `downloads/opinion-ranking-icons/icon_1_blue_layers.png`(512×512)을 원본으로 함. 블루 그라디언트 배경(`ic_launcher_background.xml`) + 카드 심볼 전경(`mipmap-*/ic_launcher_foreground.png`, 108dp 캔버스에서 66dp 안전영역 원 안에 들어가도록 배치)의 적응형 아이콘과, 레거시 `mipmap-*/ic_launcher.png`·`ic_launcher_round.png`(원형 마스크), 테마 아이콘용 `mipmap-*/ic_launcher_monochrome.png`(전경 알파 실루엣)를 함께 둔다.

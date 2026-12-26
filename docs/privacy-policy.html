@@ -29,9 +29,9 @@
 <main>
   <div class="card">
     <h1>신문 집합소 개인정보처리방침</h1>
-    <p class="muted">시행일: 2026년 12월 25일 · 앱: 신문 집합소 (패키지 <code>com.opinionranking.app</code>)</p>
+    <p class="muted">시행일: 2026년 12월 25일 · 광고 도입 개정: 2026년 12월 27일 · 앱: 신문 집합소 (패키지 <code>com.opinionranking.app</code>)</p>
     <p>신문 집합소(이하 "앱")은 조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 언론사의 인기 사설과 칼럼 <b>목록(제목·유형·필진·날짜·순위·원문 주소)</b>을 보여 주고, 카드를 누르면 각 언론사의 공식 원문 페이지로 연결하는 안드로이드 앱입니다.
-       앱은 회원가입이 없고, 개인정보를 수집하거나 개발자의 서버로 보내지 않습니다.</p>
+       앱은 회원가입이 없고, 개인정보를 수집하거나 개발자의 서버로 보내지 않습니다. 다만 버전 1.2.1부터 화면 하단에 표시되는 배너 광고는 Google AdMob이 게재하며, 광고 제공을 위해 Google이 광고 식별자 등의 정보를 처리합니다(3항 참고).</p>
 
     <h2>1. 앱이 다루는 정보</h2>
     <table>
@@ -51,12 +51,19 @@
         <td>앱이 목록 파일을 내려받기 위해 GitHub Pages에 접속하는 과정에서 GitHub가 자체 정책에 따라 처리할 수 있음</td>
         <td>개발자는 수집·보관하지 않음. GitHub의 정책을 따름(아래 3항 참고).</td>
       </tr>
+      <tr>
+        <td>광고 식별자(AD ID), 기기·앱 정보, 대략적 위치(IP 기반), 광고 노출·상호작용 기록</td>
+        <td>하단 배너 광고(Google AdMob) 게재, 광고 맞춤설정·측정, 부정 클릭 방지</td>
+        <td>Google AdMob(Google LLC)이 자체 정책에 따라 처리·보관. 개발자는 이 정보를 받지 않습니다(3항 참고).</td>
+      </tr>
     </table>
-    <p>앱은 위치, 연락처, 카메라, 사진, 주소록, 캘린더 등 다른 권한을 요청하지 않으며, 광고 식별자도 사용하지 않습니다.</p>
+    <p>앱은 위치, 연락처, 카메라, 사진, 주소록, 캘린더 등 다른 권한을 요청하지 않습니다. 광고 식별자(AD_ID)는 하단 배너 광고(Google AdMob)를 위해서만 사용되며, 기기 설정에서 재설정하거나 삭제할 수 있습니다.</p>
 
     <h2>2. 앱이 요청하는 권한</h2>
     <ul>
       <li><b>인터넷</b>(INTERNET): 기사 목록 JSON을 내려받고, 각 언론사의 공식 원문 페이지를 열기 위해 사용합니다.</li>
+      <li><b>네트워크 상태</b>(ACCESS_NETWORK_STATE): 광고를 불러올 수 있는 연결 상태인지 확인합니다.</li>
+      <li><b>광고 ID</b>(com.google.android.gms.permission.AD_ID): Google AdMob 배너 광고가 광고를 맞춤설정·측정하는 데 사용합니다.</li>
     </ul>
 
     <h2>3. 제3자 서비스와 외부 링크</h2>
@@ -64,10 +71,11 @@
       <li><b>GitHub Pages</b>(GitHub, Inc.): 앱이 보여 주는 기사 목록 JSON을 정적으로 제공합니다. 요청 과정에서 GitHub가 IP 주소·기기 정보·요청 시각 등을 자체 정책에 따라 처리할 수 있습니다.
         자세한 내용은 <a href="https://docs.github.com/ko/site-policies">GitHub 정책</a> 및 <a href="https://docs.github.com/ko/site-policies/privacy">GitHub 개인정보 보호 고지</a>를 참고하세요.</li>
       <li><b>각 언론사의 공식 웹사이트</b>(조선일보·중앙일보·동아일보·경향신문·한겨레): 카드를 누르면 앱 안의 인앱 브라우저(Android Chrome Custom Tabs) 또는 기기의 기본 브라우저로 해당 언론사의 공식 원문 페이지를 엽니다. 이때 통신은 사용자의 기기와 해당 언론사 사이에 직접 이루어지며, 해당 사이트의 개인정보처리방침과 쿠키 정책이 적용됩니다. 개발자는 사용자가 어떤 기사를 열었는지 알 수 없습니다.</li>
+      <li><b>Google AdMob</b>(Google LLC): 화면 하단의 배너 광고를 게재합니다. 광고를 제공하기 위해 Google은 IP 주소에서 추정한 대략적 위치, 기기·앱 정보, 광고 식별자(AD ID), 광고 노출·상호작용 기록을 수집·공유할 수 있으며, 앱을 만들지 않는 한 사용자 개인을 식별하지 않습니다. 자세한 내용은 <a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google의 서비스 이용 정보 사용 안내</a>와 <a href="https://policies.google.com/privacy?hl=ko">Google 개인정보처리방침</a>을 참고하세요.</li>
       <li><b>Google Play</b>(Google LLC): 앱 배포·설치 정보는 Google의 정책을 따릅니다.</li>
     </ul>
     <p>앱은 기사 본문을 수집·저장·재배포하지 않으며, 목록에는 제목·유형(사설/칼럼)·필진·날짜·인기 순위·원문 주소 같은 메타데이터만 담습니다.
-       현재 버전에는 광고·분석 도구가 포함되어 있지 않습니다.</p>
+       버전 1.2.1부터 하단 배너 광고(Google AdMob)가 포함되어 있으며, 분석 도구는 포함되어 있지 않습니다.</p>
 
     <h2>4. 정보의 보관과 파기</h2>
     <p>읽음 표시와 목록 사본은 기기 안의 앱 전용 저장소에만 저장됩니다. 앱을 삭제하거나 기기의 설정에서 앱 데이터를 지우면 함께 사라지며, 개발자는 이를 별도로 보관하지 않습니다.</p>
@@ -76,10 +84,10 @@
     <p>앱은 만 14세 미만 아동을 주 대상으로 하지 않으며, 아동으로부터 개인정보를 의도적으로 수집하지 않습니다.</p>
 
     <h2>6. 이용자의 권리</h2>
-    <p>읽음 표시는 앱 안에서 언제든 다시 바꿀 수 있고, 앱을 삭제하면 기기에 저장된 모든 앱 데이터가 함께 삭제됩니다. 안드로이드 설정 → 애플리케이션 → 신문 집합소에서 데이터를 지우거나 인터넷 권한을 회수할 수 있습니다(권한을 회수하면 목록을 새로 불러올 수 없습니다).</p>
+    <p>읽음 표시는 앱 안에서 언제든 다시 바꿀 수 있고, 앱을 삭제하면 기기에 저장된 모든 앱 데이터가 함께 삭제됩니다. 안드로이드 설정 → 애플리케이션 → 신문 집합소에서 데이터를 지우거나 인터넷 권한을 회수할 수 있습니다(권한을 회수하면 목록을 새로 불러올 수 없습니다). 광고 ID는 안드로이드 설정 → 개인정보 보호 → 광고에서 재설정하거나 삭제할 수 있으며, 광고 개인 최적화를 끄면 맞춤 광고가 제한됩니다.</p>
 
     <h2>7. 방침의 변경</h2>
-    <p>광고 등 기능이 추가되어 이 방침이 바뀌면 변경 내용과 시행일을 이 페이지에 게시합니다.</p>
+    <p>기능이 추가·변경되어 이 방침이 바뀌면 변경 내용과 시행일을 이 페이지에 게시합니다.</p>
 
     <h2>8. 문의</h2>
     <p>개인정보처리방침에 대해 궁금한 점은 아래로 연락해 주세요.<br>
@@ -87,31 +95,35 @@
 
     <div class="en">
       <h1 style="font-size:20px">Privacy Policy (English)</h1>
-      <p class="muted">Effective date: 2026-12-25 · App: 신문 집합소 (Sinmun Jiphapso) (<code>com.opinionranking.app</code>)</p>
+      <p class="muted">Effective date: 2026-12-25 · Advertising update: 2026-12-27 · App: 신문 집합소 (Sinmun Jiphapso) (<code>com.opinionranking.app</code>)</p>
       <p>신문 집합소 (Sinmun Jiphapso, the "App") is an Android app that shows a list of the most-read editorials and columns from five Korean newspapers — Chosun Ilbo, JoongAng Ilbo, Dong-A Ilbo, Kyunghyang Shinmun and Hankyoreh — and opens each article's official page on the newspaper's website when a card is tapped.
-        The App has no account sign-up and does not collect personal information or send it to a developer server.</p>
+        The App has no account sign-up and does not collect personal information or send it to a developer server. Since version 1.2.1, however, the banner ad shown at the bottom of the screen is served by Google AdMob, and Google processes information such as the advertising ID to provide ads (see section 3).</p>
 
       <h3>Information the App handles</h3>
       <ul>
         <li><b>Read marks and a local copy of the last received list</b> (titles, original URLs, etc.) — stored only in the App's private storage on your device, used to dim articles you have read and to show the last list while offline. Removed when you uninstall the App. Never sent off the device.</li>
         <li><b>Search text and filter choices</b> — used only while filtering the list; not saved.</li>
         <li><b>Connection logs when the list is downloaded</b> (IP address, device/browser information) — GitHub may process these under its own policies when the App fetches the list file from GitHub Pages. The developer does not collect or keep them.</li>
+        <li><b>Advertising ID (AD ID), device/app information, approximate location (IP-based), ad impression and interaction records</b> — processed by Google AdMob (Google LLC) under its own policies to serve the bottom banner ad, personalize and measure ads, and prevent invalid traffic. The developer does not receive this information (see section 3).</li>
       </ul>
-      <p>The App does not request location, contacts, camera, photos, calendar or any other permission, and does not use the advertising ID.</p>
+      <p>The App does not request location, contacts, camera, photos, calendar or any other permission. The advertising ID (AD_ID) is used only for the bottom banner ad (Google AdMob) and can be reset or deleted in system settings.</p>
 
-      <h3>Permission</h3>
+      <h3>Permissions</h3>
       <ul>
         <li><b>Internet</b> (INTERNET) — to download the article list JSON and to open newspaper pages.</li>
+        <li><b>Network state</b> (ACCESS_NETWORK_STATE) — to check whether a connection is available for loading ads.</li>
+        <li><b>Advertising ID</b> (com.google.android.gms.permission.AD_ID) — used by Google AdMob to personalize and measure banner ads.</li>
       </ul>
 
       <h3>Third-party services and external links</h3>
       <ul>
         <li><b>GitHub Pages</b> (GitHub, Inc.) — statically hosts the article list JSON. GitHub may process IP addresses, device information and request times under its own policies. See the <a href="https://docs.github.com/en/site-policies">GitHub Site Policy</a> and <a href="https://docs.github.com/en/site-policies/privacy">GitHub Privacy Statement</a>.</li>
         <li><b>Each newspaper's official website</b> (Chosun Ilbo, JoongAng Ilbo, Dong-A Ilbo, Kyunghyang Shinmun, Hankyoreh) — tapping a card opens the article's official page in an in-app browser (Android Chrome Custom Tabs) or your default browser. That communication is directly between your device and the newspaper, and that site's privacy policy and cookie policy apply. The developer cannot see which articles you open.</li>
+        <li><b>Google AdMob</b> (Google LLC) — serves the banner ad at the bottom of the screen. To provide ads, Google may collect and share approximate location derived from IP address, device/app information, the advertising ID (AD ID), and ad impression/interaction records, and does not identify an individual unless you create an account. See <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
         <li><b>Google Play</b> (Google LLC) — distribution and installation information is handled under Google's policies.</li>
       </ul>
       <p>The App never collects, stores or redistributes article bodies; the list contains only metadata such as title, type (editorial/column), author, date, popularity rank and original URL.
-        The current version contains no advertising or analytics tools.</p>
+        Since version 1.2.1 the App includes the bottom banner ad (Google AdMob); it includes no analytics tools.</p>
 
       <h3>Retention and deletion</h3>
       <p>Read marks and the cached list stay only in the App's private storage on your device. They are deleted when you uninstall the App or clear its data in system settings. The developer keeps no copy.</p>
@@ -120,10 +132,10 @@
       <p>The App is not primarily directed at children under 14 and does not knowingly collect personal information from children.</p>
 
       <h3>Your choices</h3>
-      <p>You can change read marks at any time inside the App, and uninstalling the App deletes all app data stored on the device. You can also clear the App's data or revoke its Internet permission in Android Settings → Apps → 신문 집합소 (revoking the permission prevents loading the list).</p>
+      <p>You can change read marks at any time inside the App, and uninstalling the App deletes all app data stored on the device. You can also clear the App's data or revoke its Internet permission in Android Settings → Apps → 신문 집합소 (revoking the permission prevents loading the list). You can reset or delete the advertising ID and turn off ad personalization in Android Settings → Privacy → Ads.</p>
 
       <h3>Changes to this policy</h3>
-      <p>If a feature such as advertising is added and this policy changes, the change and its effective date will be posted on this page.</p>
+      <p>When features are added or changed and this policy changes, the change and its effective date will be posted on this page.</p>
 
       <h3>Contact</h3>
       <p>Email: <code>psdus0331@gmail.com</code></p>

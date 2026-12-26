@@ -1,20 +1,21 @@
 # Google Play 스토어 출시 준비 목록 — 신문 집합소 (`com.opinionranking.app`)
 
-현재 저장소의 CI(`android.yml`)는 **Debug APK**(기본 디버그 키 서명)를 빌드하고, 로컬에서는 고정 업로드 키 `newspaper-hub-upload.jks`로 서명한 **Release APK**(`v1.2.0`, versionCode 6)를 빌드합니다. 키 파일과 비밀번호는 저장소 밖(`downloads/opinion-ranking-keystore/`)에만 둡니다.
+현재 저장소의 CI(`android.yml`)는 **Debug APK**(기본 디버그 키 서명)를 빌드하고, 로컬에서는 고정 업로드 키 `newspaper-hub-upload.jks`로 서명한 **Release APK**(`v1.2.1`, versionCode 7)를 빌드합니다. 키 파일과 비밀번호는 저장소 밖(`downloads/opinion-ranking-keystore/`)에만 둡니다.
 Play 스토어에 올리려면 아래 순서로 진행합니다.
 
 ## 이미 준비된 것
 
 - [x] 앱 패키지 ID `com.opinionranking.app` — 한 번 업로드하면 변경 불가
-- [x] `versionCode 6` / `versionName 1.2.0`
+- [x] `versionCode 7` / `versionName 1.2.1`
 - [x] 앱 이름 `신문 집합소`
 - [x] 런처 아이콘: 블루 레이어(적응형 배경 그라디언트 + 카드 전경 + 모노크롬 레이어, 레거시 원형·정사각 PNG), 스토어용 `docs/icon-512.png`
 - [x] 업로드 서명 키 `newspaper-hub-upload.jks`(RSA 2048, 10,000일) 생성·`downloads/opinion-ranking-keystore/`에 보관(저장소 미포함). 업로드 인증서: `upload_certificate.pem`
   - 인증서 SHA-256: `EB:97:DD:35:E0:2F:0B:27:AC:A0:D5:C4:BB:9B:9C:B8:AE:37:81:FE:76:39:5C:43:E1:C4:E9:37:10:C4:DC:B4`
 - [x] 개인정보처리방침 공개 URL: <https://jootaanim.github.io/opinion-ranking/privacy-policy.html>
 - [x] 앱 소개 웹 랜딩: <https://jootaanim.github.io/opinion-ranking/>
-- [x] 광고 없음(AdMob 미연동), 계정·로그인 없음, 개인정보 수집 없음
-- [x] 권한: `INTERNET` 하나뿐
+- [x] **하단 배너 광고(Google AdMob) — v1.2.1부터**: 앱 ID `ca-app-pub-4656291081553950~1540482109`, 배너 단위 `banner_main` `ca-app-pub-4656291081553950/6601237099`. 디버그 빌드는 Google 공식 테스트 ID 사용
+- [x] 계정·로그인 없음, 개발자의 개인정보 수집 없음(광고는 Google AdMob이 자체 정책에 따라 처리 — 개인정보처리방침 3항)
+- [x] 권한: `INTERNET`, `ACCESS_NETWORK_STATE`, `com.google.android.gms.permission.AD_ID`(AdMob SDK가 매니페스트에 합침: `ACCESS_ADSERVICES_AD_ID` 등)
 - [x] 기사 본문 미수집 — 목록은 메타데이터만, 본문은 각 언론사 공식 페이지(Custom Tabs)로 연결
 
 ## 남은 일 (출시 순서)
@@ -56,26 +57,26 @@ Play 스토어에 올리려면 아래 순서로 진행합니다.
 - [ ] Play Console → **앱 만들기** (계정: `psdus` / `psdus0331@gmail.com`)
   - 앱 이름 `신문 집합소`, 기본 언어 한국어, 앱(게임 아님), 무료
 - [ ] **앱 액세스**: 로그인 없음 → "모든 기능이 제한 없이 제공됩니다"
-- [ ] **광고**: "앱에 광고가 포함되어 있지 않습니다" (현재 v1.2.0 기준)
+- [ ] **광고**: "예, 앱에 광고가 있습니다" (v1.2.1부터 Google AdMob 하단 배너 — v1.2.0 제출은 "아니요"였음)
 - [ ] **콘텐츠 등급**: 설문 작성 (뉴스·정보성, 사용자 제작 콘텐츠 없음)
 - [ ] **타깃층**: 만 13세 이상(또는 18세 이상) — 아동 대상 아님
-- [ ] **데이터 안전(Data safety)**:
-  - 수집하는 데이터: 없음
-  - 공유하는 데이터: 없음
-  - 데이터가 기기 밖으로 나가지 않음(목록 파일 다운로드·외부 사이트 열기는 사용자 기기에서 직접 통신)
-  - 데이터 삭제 요청: 앱 삭제 시 기기 내 데이터 삭제
+- [ ] **데이터 안전(Data safety)** — v1.2.0 제출의 "수집 없음"을 v1.2.1부터 아래로 변경:
+  - 수집·공유: **기기 또는 기타 ID**(광고 ID), **대략적 위치**(IP 기반), **앱 상호작용**, **진단** — 목적: 광고·마케팅, 분석, 사기 예방·보안·규정 준수
+  - 암호화: 예 / 데이터 삭제 요청: 앱 삭제 시 기기 내 데이터 삭제 / 계정 생성 없음
+- [ ] **광고 ID**: "예" — AdMob SDK가 광고 ID를 사용(목적: 광고·마케팅, 분석, 사기 예방·보안)
 - [ ] **개인정보처리방침 URL**: `https://jootaanim.github.io/opinion-ranking/privacy-policy.html`
 - [ ] **뉴스 앱 정책**: 뉴스·시사 콘텐츠는 표시만 하고 원문 언론사로 연결함을 설명. 필요 시 "뉴스 앱" 선언에서 이 앱은 단순 링크 모음(집계)임을 명시
 - [ ] **내부 테스트 트랙**으로 먼저 배포 → 본인 휴대폰에서 설치·실행 확인 후 **프로덕션** 제출
 - [ ] (선택) 국가: 대한민국 우선 출시
 
-### 5. 출시 후 — AdMob 연결(별도 작업)
+### 5. AdMob 연결 (v1.2.1에서 완료)
 
-- [ ] AdMob 계정(`pub-4656291081553950`)에 이 앱 등록 → 앱 ID·배너 단위 ID 발급
-- [ ] `play-services-ads` 의존성·배너 추가, **테스트 광고 ID로 먼저 검증**
-- [ ] `app-ads.txt`는 이미 `https://jootaanim.github.io/app-ads.txt`에 게시되어 있음(Play Console 스토어 등록정보의 웹사이트를 `https://jootaanim.github.io/`로 설정 필요)
-- [ ] 개인정보처리방침에 **광고 식별자·AdMob** 항목 추가, Play Console 데이터 안전 양식에 "광고 식별자 — 광고 목적" 반영
-- [ ] 새 버전(`versionCode` +1)으로 업데이트 제출
+- [x] AdMob 계정(`pub-4656291081553950`)에 앱 `신문 집합소` 등록 — 앱 ID `ca-app-pub-4656291081553950~1540482109`
+- [x] 배너 광고 단위 `banner_main` 생성 — `ca-app-pub-4656291081553950/6601237099`
+- [x] `play-services-ads:24.9.0` 의존성·하단 배너(하단 탭 바로 위) 추가, 디버그는 Google 테스트 ID / 릴리스는 실제 ID
+- [x] `app-ads.txt`는 이미 `https://jootaanim.github.io/app-ads.txt`에 게시되어 있음(Play Console 스토어 등록정보의 웹사이트를 `https://jootaanim.github.io/`로 설정 필요)
+- [x] 개인정보처리방침에 AdMob·광고 식별자 항목 추가
+- [ ] Play Console 데이터 안전 양식에 광고 ID·데이터 항목 반영 후 새 버전(`versionCode 7`/`1.2.1`)으로 업데이트 제출(현재 v1.2.0 제출 ID 1이 검토 중이라 보류)
 
 ## 참고
 

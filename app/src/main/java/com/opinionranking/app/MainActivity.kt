@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.text.Spannable
@@ -37,6 +38,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -73,6 +80,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabBar: LinearLayout
     private val tabIcons = ArrayList<ImageView>()
     private val tabLabels = ArrayList<TextView>()
+
+    // 하단 배너 광고 (하단 탭 바로 위)
+    private lateinit var bottomArea: LinearLayout
+    private lateinit var bannerSlot: FrameLayout
+    private lateinit var bannerAdContainer: FrameLayout
+    private var bannerAdView: AdView? = null
+    private var adExtraBottomPx = 0
 
     // 인기 탭
     private lateinit var popularContainer: LinearLayout
@@ -133,7 +147,7 @@ class MainActivity : AppCompatActivity() {
         buildOutletContainer(tabsContainer)
         buildSearchContainer(tabsContainer)
         buildSavedContainer(tabsContainer)
-        buildTabBar(root)
+        buildBottomBar(root)
 
         setContentView(root)
 
@@ -170,6 +184,7 @@ class MainActivity : AppCompatActivity() {
         updateTabBar()
         loadInitial()
         showCrashLogIfAny()
+        setupBanner()
     }
 
     /** 최후 안전망: 지난 실행에서 처리되지 않은 예외가 있었다면 복사 가능한 기록으로 보여 준다. */
@@ -201,6 +216,93 @@ class MainActivity : AppCompatActivity() {
         outState.putString("query", query)
         outState.putString("outletDetail", outletDetail)
         outState.putString("savedMode", savedMode)
+    }
+
+    // ---------------------------------------------------------------------
+    // 하단 배너 광고 (Google AdMob)
+    // ---------------------------------------------------------------------
+
+    /**
+     * 하단 탭 바로 위 슬롯에 AdMob 배너를 로드한다.
+     * - 디버그 빌드: Google 공식 테스트 앱 ID(AndroidManifest) + 테스트 배너 단위 ID(debug 리소스).
+     * - 릴리스 빌드: AdMob에서 발급받은 신문 집합소 앱 ID + banner_main 배너 단위 ID.
+     * - Robolectric 테스트 환경에서는 광고 SDK를 부르지 않고, 초기화가 실패해도 앱 화면은 그대로 뜬다.
+     */
+    private fun setupBanner() {
+        if (isTestEnvironment()) return
+        try {
+            MobileAds.initialize(this) {}
+            val widthDp = resources.configuration.screenWidthDp
+            val adView = AdView(this).apply {
+                adUnitId = getString(R.string.admob_banner_unit_id)
+                setAdSize(
+                    if (widthDp > 0) AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this@MainActivity, widthDp)
+                    else AdSize.BANNER
+                )
+                adListener = object : AdListener() {
+                    override fun onAdLoaded() {
+                        bannerSlot.visibility = View.VISIBLE
+                        // 레이아웃이 끝난 뒤 실제 배너 높이만큼 목록 하단 여백을 늘린다.
+                        bannerSlot.post { applyAdBottomInset(bannerSlot.height) }
+                    }
+
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        bannerSlot.visibility = View.GONE
+                        applyAdBottomInset(0)
+                    }
+                }
+            }
+            bannerAdContainer.addView(
+                adView,
+                FrameLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.CENTER }
+            )
+            bannerAdView = adView
+            adView.loadAd(AdRequest.Builder().build())
+        } catch (_: Throwable) {
+            // 광고 SDK 초기화 실패가 앱 화면을 막지 않게 한다.
+            bannerSlot.visibility = View.GONE
+        }
+    }
+
+    /** Robolectric 같은 테스트 환경인지 — 테스트에서는 광고 SDK를 초기화하지 않는다. */
+    private fun isTestEnvironment(): Boolean =
+        Build.FINGERPRINT.contains("robolectric", ignoreCase = true) ||
+            Build.MODEL.contains("robolectric", ignoreCase = true)
+
+    /**
+     * 배너가 보이는 동안 그 높이만큼 각 목록의 하단 여백을 늘려, 마지막 카드가 배너·하단 탭에
+     * 가리지 않게 한다. 배너가 숨겨지면(로드 실패) 늘린 만큼 정확히 되돌린다.
+     */
+    private fun applyAdBottomInset(extraPx: Int) {
+        val delta = extraPx - adExtraBottomPx
+        if (delta == 0) return
+        adExtraBottomPx = extraPx
+        val lists = listOf(popularRecycler, outletRecycler, outletDetailRecycler, searchRecycler, savedRecycler)
+        for (rv in lists) {
+            rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, rv.paddingBottom + delta)
+        }
+        savedContainer.setPadding(
+            savedContainer.paddingLeft,
+            savedContainer.paddingTop,
+            savedContainer.paddingRight,
+            savedContainer.paddingBottom + delta
+        )
+    }
+
+    override fun onResume() {
+        super.onResume()
+        bannerAdView?.resume()
+    }
+
+    override fun onPause() {
+        bannerAdView?.pause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        bannerAdView?.destroy()
+        bannerAdView = null
+        super.onDestroy()
     }
 
     // ---------------------------------------------------------------------
@@ -630,7 +732,45 @@ class MainActivity : AppCompatActivity() {
         infoFoot.addView(infoLink)
     }
 
-    private fun buildTabBar(parent: FrameLayout) {
+    /**
+     * 하단 고정 영역: [배너 광고 슬롯] + [하단 탭]. 배너는 하단 탭 바로 위에 놓인다.
+     * 광고를 받아 오기 전이나 실패하면 슬롯을 GONE으로 둬서 기존 화면 배치(떠 있는 하단 탭)가 그대로 유지된다.
+     */
+    private fun buildBottomBar(parent: FrameLayout) {
+        bottomArea = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        }
+        parent.addView(
+            bottomArea,
+            FrameLayout.LayoutParams(MATCH, WRAP).apply {
+                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            }
+        )
+
+        bannerSlot = FrameLayout(this).apply {
+            visibility = View.GONE
+            setBackgroundColor(col(R.color.card))
+        }
+        bottomArea.addView(bannerSlot, LinearLayout.LayoutParams(MATCH, WRAP))
+
+        // 얇은 상단 구분선 — 배너와 기사 목록을 시각적으로 분리한다.
+        val topLine = View(this).apply { setBackgroundColor(col(R.color.divider)) }
+        bannerSlot.addView(topLine, FrameLayout.LayoutParams(MATCH, dp(1f)))
+
+        // AdView가 들어갈 자리. 미세한 상·하 여백만 두고 가운데 정렬한다.
+        bannerAdContainer = FrameLayout(this).apply {
+            setPadding(0, dp(4f), 0, dp(2f))
+        }
+        bannerSlot.addView(
+            bannerAdContainer,
+            FrameLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(1f) }
+        )
+
+        buildTabBar(bottomArea)
+    }
+
+    private fun buildTabBar(parent: LinearLayout) {
         tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -639,9 +779,10 @@ class MainActivity : AppCompatActivity() {
             clipToOutline = true
             setPadding(dp(6f), 0, dp(6f), 0)
         }
-        val lp = FrameLayout.LayoutParams(MATCH, dp(60f)).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            setMargins(dp(16f), 0, dp(16f), dp(12f))
+        val lp = LinearLayout.LayoutParams(MATCH, dp(60f)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            // 위 6dp: 배너가 보일 때 배너와 떠 있는 탭 사이 간격. 아래 12dp: 기존과 같은 위치.
+            setMargins(dp(16f), dp(6f), dp(16f), dp(12f))
         }
         parent.addView(tabBar, lp)
 

@@ -1,6 +1,6 @@
 # 신문 집합소 (Sinmun Jiphapso) — 5대 신문 인기 사설·칼럼
 
-조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 20**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.2.1 — 토스 스타일 UI · 분야별·신문사별 상위 20 확장(최대 500건) · 하단 배너 광고(Google AdMob) · 블루 레이어 아이콘 · 고정 업로드 서명 키 · v1+v2+v3 서명)
+조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 **5대 카테고리(정치·경제·사회·문화예술·칼럼) 인기 기사 상위 20**을 모아 보여 주고, 카드를 누르면 각 언론사의 **공식 원문 페이지**를 여는 안드로이드 앱과 자동 수집 파이프라인입니다. (v1.2.2 — 인앱 문의하기 화면·전용 문의 페이지(contact.html)·개발자 연락처(psdus0331@gmail.com)·최근 90일 이내 기사만 표시 · 토스 스타일 UI · 분야별·신문사별 상위 20 확장(최대 500건) · 하단 배너 광고(Google AdMob) · 블루 레이어 아이콘 · 고정 업로드 서명 키 · v1+v2+v3 서명)
 
 - 웹 랜딩: <https://jootaanim.github.io/opinion-ranking/>
 - 목록 JSON: <https://jootaanim.github.io/opinion-ranking/data/opinions.json>
@@ -106,7 +106,11 @@ python scripts/collect.py            # 내용이 바뀐 경우에만 저장
 python scripts/collect.py --force    # 항상 다시 저장
 ```
 
-## 안드로이드 앱 (v1.2.1, versionCode 7)
+## 안드로이드 앱 (v1.2.2, versionCode 8)
+
+- **문의하기 · 앱 정보 화면(v1.2.2)**: 헤더 오른쪽 정보(ⓘ) 아이콘을 누르면 어느 탭에서나 전용 화면이 열립니다. 운영자 `psdus`(개인 개발자 · 뉴스 애그리게이터 앱, 언론사 아님), 이메일 `psdus0331@gmail.com`(탭하면 메일 앱, `복사` 버튼), 전용 문의 페이지 `https://jootaanim.github.io/opinion-ranking/contact.html`, 앱 소개 웹사이트, 개인정보처리방침, 출처 안내(원본 언론사·필진·원문 링크)를 한 화면에 라벨과 함께 표시합니다. 저장 탭 하단 링크(`문의하기 · 앱 정보 · 개인정보처리방침`)와 목록 푸터에서도 같은 화면이 열립니다.
+- **콘텐츠 신선도(v1.2.2)**: 뉴스 및 잡지 정책(최근 3개월 이내 콘텐츠)에 맞춰 게재일이 90일을 넘긴 기사는 수집기(`scripts/collect.py` `is_fresh`)와 앱 파서(`OpinionParser.isFresh`)에서 걸러 표시하지 않습니다. 날짜가 비어 있는 기사는 거르지 않습니다.
+- **전용 문의 웹페이지**: `docs/contact.html` — 제목 `문의하기 · 신문 집합소`, 운영자 `psdus`, 이메일 `psdus0331@gmail.com`(mailto), 뉴스 애그리게이터 설명, 원본 출처 정책, 홈·개인정보처리방침 링크. `docs/index.html` 상단 내비게이션과 `문의하기 (Contact)` 섹션에서도 연결합니다.
 
 - 패키지 `com.opinionranking.app`, `minSdk 26`, `targetSdk 36`, Kotlin, Material 3 (DayNight)
 - **토스 스타일 UI** (`mockup_toss.png` 기준): 라이트 배경 `#F2F4F6` / 카드 `#FFFFFF`(20~22dp) / 블루 `#3182F6`, 다크 배경 `#101012` / 카드 `#1C1C21` / 블루 `#4593FC`. 읽은 카드는 `#F7F8FA`+회색 글씨+`✓ 읽음` 칩.

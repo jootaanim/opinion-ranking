@@ -27,7 +27,7 @@ class OpinionRepository(context: Context) {
             useCaches = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Cache-Control", "no-cache")
-            setRequestProperty("User-Agent", "OpinionRanking-Android/1.2")
+            setRequestProperty("User-Agent", "OpinionRanking-Android/1.2.2")
         }
         try {
             val code = conn.responseCode
@@ -52,6 +52,9 @@ class OpinionRepository(context: Context) {
     companion object {
         const val DATA_URL = "https://jootaanim.github.io/opinion-ranking/data/opinions.json"
         const val PRIVACY_URL = "https://jootaanim.github.io/opinion-ranking/privacy-policy.html"
+        const val CONTACT_URL = "https://jootaanim.github.io/opinion-ranking/contact.html"
+        const val WEBSITE_URL = "https://jootaanim.github.io/opinion-ranking/"
+        const val CONTACT_EMAIL = "psdus0331@gmail.com"
 
         private const val PREFS = "opinion_cache"
         private const val KEY_JSON = "json"

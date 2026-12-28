@@ -122,6 +122,23 @@ def make_item(source, category, title, url, typ, author="", rank_type="", publis
     }
 
 
+MAX_AGE_DAYS = 90
+
+
+def is_fresh(published_date, now_epoch):
+    """게재일이 최근 90일(3개월) 이내인지. 날짜가 없거나 해석할 수 없으면 거르지 않는다.
+    뉴스 및 잡지 정책(최근 3개월 이내 콘텐츠)에 맞춰 오래된 인기·추천 기사가 섞이지 않게 한다."""
+    s = (published_date or "").strip()[:10]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        return True
+    try:
+        d = datetime.datetime.strptime(s, "%Y-%m-%d").date()
+    except ValueError:
+        return True
+    today = datetime.datetime.fromtimestamp(now_epoch, KST).date()
+    return (today - d).days <= MAX_AGE_DAYS
+
+
 def get_html(url, timeout=TIMEOUT):
     last = None
     for attempt in range(2):
@@ -1366,8 +1383,14 @@ def build_document(results, prev, now_epoch):
                             f"{name} {cat_name} 수집 실패 — 보관 중인 데이터 없음 ({errors.get(cat)})"
                         )
 
+            # 게재일이 90일을 넘긴 기사는 목록에서 뺀다(뉴스 및 잡지 정책: 최근 3개월 이내 콘텐츠).
+            # 남은 기사는 순서를 유지한 채 1..N으로 다시 번호를 매긴다.
+            fresh_chosen = [
+                it for it in chosen
+                if isinstance(it, dict) and is_fresh(it.get("published_date"), now_epoch)
+            ]
             fresh_count = 0
-            for idx, it in enumerate(chosen[:PER_BUCKET], 1):
+            for idx, it in enumerate(fresh_chosen[:PER_BUCKET], 1):
                 if not isinstance(it, dict):
                     continue
                 url = it.get("url") or ""

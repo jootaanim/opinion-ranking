@@ -24,8 +24,10 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.browser.customtabs.CustomTabsIntent
@@ -71,6 +73,7 @@ class MainActivity : AppCompatActivity() {
     private var refreshing = false
     private var fetching = false
     private var offline = false
+    private var infoOverlay: View? = null
 
     // 공통 뷰
     private lateinit var root: FrameLayout
@@ -150,6 +153,17 @@ class MainActivity : AppCompatActivity() {
         buildBottomBar(root)
 
         setContentView(root)
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (infoOverlay != null) {
+                    closeInfo()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(
@@ -340,6 +354,18 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { selectTab(TAB_SEARCH) }
         }
         titleRow.addView(searchBtn)
+
+        val infoBtn = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_info)
+            setColorFilter(col(R.color.text_secondary))
+            background = rippleBg(0x00000000, 20f, col(R.color.ripple))
+            setPadding(dp(9f), dp(9f), dp(9f), dp(9f))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = getString(R.string.contact_open)
+            layoutParams = LinearLayout.LayoutParams(dp(40f), dp(40f))
+            setOnClickListener { showInfo() }
+        }
+        titleRow.addView(infoBtn)
 
         themeButton = ImageButton(this).apply {
             setColorFilter(col(R.color.text_secondary))
@@ -724,7 +750,7 @@ class MainActivity : AppCompatActivity() {
             setLineSpacing(dp(2f).toFloat(), 1f)
         }
         infoFoot.addView(notice)
-        val infoLink = styledText("앱 정보 · 개인정보처리방침", 12.5f, col(R.color.blue), true).apply {
+        val infoLink = styledText(getString(R.string.contact_footer_link), 12.5f, col(R.color.blue), true).apply {
             setPadding(dp(8f), dp(8f), dp(8f), dp(2f))
             isClickable = true
             setOnClickListener { showInfo() }
@@ -1321,15 +1347,239 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * 어느 탭에서나 헤더의 ⓘ 아이콘(또는 저장 탭 하단 링크)으로 여는 '문의하기 · 앱 정보' 전용 화면.
+     * 운영자·이메일(탭하면 메일 앱, 복사 버튼)·전용 문의 페이지·웹사이트·개인정보처리방침·출처 안내를 한 화면에 모은다.
+     */
     private fun showInfo() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.info_title)
-            .setMessage(R.string.info_message)
-            .setPositiveButton(R.string.privacy_policy) { _, _ ->
-                openExternal(OpinionRepository.PRIVACY_URL)
+        if (infoOverlay != null) return
+        val overlay = FrameLayout(this).apply {
+            setBackgroundColor(col(R.color.ground))
+            isClickable = true
+        }
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        overlay.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12f), dp(6f), dp(20f), dp(6f))
+        }
+        column.addView(topBar, LinearLayout.LayoutParams(MATCH, WRAP))
+        val back = TextView(this).apply {
+            text = "‹"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
+            setTextColor(col(R.color.text_primary))
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f))
+            isClickable = true
+            background = rippleBg(0x00000000, 22f, col(R.color.ripple))
+            contentDescription = getString(R.string.contact_close)
+            setOnClickListener { closeInfo() }
+        }
+        topBar.addView(back)
+        val title = styledText(getString(R.string.contact_title), 20f, col(R.color.text_primary), true).apply {
+            letterSpacing = -0.04f
+            layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+        }
+        topBar.addView(title)
+
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        column.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16f), dp(2f), dp(16f), dp(28f))
+        }
+        scroll.addView(content, FrameLayout.LayoutParams(MATCH, WRAP))
+
+        // --- 문의하기 카드 ---
+        val contactCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(col(R.color.card), 22f)
+            setPadding(dp(20f), dp(18f), dp(20f), dp(18f))
+        }
+        content.addView(contactCard, LinearLayout.LayoutParams(MATCH, WRAP))
+
+        contactCard.addView(
+            styledText(getString(R.string.contact_heading), 19f, col(R.color.text_primary), true).apply {
+                letterSpacing = -0.04f
             }
-            .setNegativeButton(R.string.close, null)
-            .show()
+        )
+        contactCard.addView(
+            styledText(getString(R.string.contact_sub), 13f, col(R.color.text_secondary), false).apply {
+                setPadding(0, dp(4f), 0, dp(14f))
+            }
+        )
+
+        contactCard.addView(infoLabel(getString(R.string.contact_operator_label)))
+        contactCard.addView(infoValue(getString(R.string.contact_operator_value)).apply {
+            setPadding(0, dp(3f), 0, dp(12f))
+        })
+
+        // 이메일 — 탭하면 메일 앱, '복사' 버튼으로 주소 복사
+        val emailRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(12f), 0, dp(4f))
+        }
+        contactCard.addView(emailRow, LinearLayout.LayoutParams(MATCH, WRAP))
+        val emailCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true
+            background = rippleBg(0x00000000, 12f, col(R.color.ripple))
+            layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+            setOnClickListener { openEmail() }
+        }
+        emailCol.addView(infoLabel(getString(R.string.contact_email_label)))
+        emailCol.addView(
+            styledText(OpinionRepository.CONTACT_EMAIL, 18f, col(R.color.blue), true).apply {
+                setPadding(0, dp(3f), 0, 0)
+                letterSpacing = 0f
+            }
+        )
+        emailCol.addView(
+            styledText(getString(R.string.contact_email_hint), 11.5f, col(R.color.text_muted), false).apply {
+                setPadding(0, dp(3f), 0, dp(12f))
+            }
+        )
+        emailRow.addView(emailCol)
+
+        val copyBtn = TextView(this).apply {
+            text = getString(R.string.contact_copy)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            setTextColor(col(R.color.blue))
+            typeface = boldTypeface()
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setPadding(dp(14f), 0, dp(14f), 0)
+            layoutParams = LinearLayout.LayoutParams(WRAP, dp(36f)).apply { marginStart = dp(8f) }
+            background = rippleBg(col(R.color.blue_soft), 18f, col(R.color.ripple))
+            isClickable = true
+            setOnClickListener {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("이메일", OpinionRepository.CONTACT_EMAIL))
+                Toast.makeText(this@MainActivity, R.string.contact_copied, Toast.LENGTH_SHORT).show()
+            }
+        }
+        emailRow.addView(copyBtn)
+
+        contactCard.addView(infoDivider().apply { setPadding(0, dp(2f), 0, dp(2f)) })
+        contactCard.addView(
+            infoLabel(getString(R.string.contact_links_heading)).apply {
+                setPadding(0, dp(8f), 0, dp(2f))
+            }
+        )
+        contactCard.addView(infoLinkRow(getString(R.string.contact_page_label), OpinionRepository.CONTACT_URL))
+        contactCard.addView(infoLinkRow(getString(R.string.contact_website_label), OpinionRepository.WEBSITE_URL))
+        contactCard.addView(infoLinkRow(getString(R.string.contact_privacy_label), OpinionRepository.PRIVACY_URL))
+
+        // --- 앱 소개·출처 안내 카드 ---
+        val aboutCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(col(R.color.card), 22f)
+            setPadding(dp(20f), dp(18f), dp(20f), dp(18f))
+        }
+        content.addView(aboutCard, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(12f) })
+        aboutCard.addView(styledText(getString(R.string.contact_about_heading), 17f, col(R.color.text_primary), true))
+        aboutCard.addView(
+            styledText(getString(R.string.contact_about_body), 13.5f, col(R.color.text_secondary), false).apply {
+                setPadding(0, dp(8f), 0, dp(14f))
+                setLineSpacing(dp(3f).toFloat(), 1f)
+            }
+        )
+        aboutCard.addView(styledText(getString(R.string.contact_source_heading), 15f, col(R.color.text_primary), true))
+        aboutCard.addView(
+            styledText(getString(R.string.contact_source_body), 13.5f, col(R.color.text_secondary), false).apply {
+                setPadding(0, dp(6f), 0, dp(14f))
+                setLineSpacing(dp(3f).toFloat(), 1f)
+            }
+        )
+        aboutCard.addView(styledText(getString(R.string.contact_version), 12f, col(R.color.text_muted), false))
+
+        val closeBtn = TextView(this).apply {
+            text = getString(R.string.contact_close)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(col(R.color.blue))
+            typeface = boldTypeface()
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            layoutParams = LinearLayout.LayoutParams(MATCH, dp(50f)).apply { topMargin = dp(14f) }
+            background = rippleBg(col(R.color.card), 18f, col(R.color.ripple))
+            isClickable = true
+            setOnClickListener { closeInfo() }
+        }
+        content.addView(closeBtn)
+
+        infoOverlay = overlay
+        root.addView(overlay, FrameLayout.LayoutParams(MATCH, MATCH))
+        root.getChildAt(0)?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    }
+
+    private fun closeInfo() {
+        val o = infoOverlay ?: return
+        root.removeView(o)
+        infoOverlay = null
+        root.getChildAt(0)?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+    }
+
+    private fun infoLabel(text: String): TextView =
+        styledText(text, 12f, col(R.color.text_muted), true)
+
+    private fun infoValue(text: String): TextView =
+        styledText(text, 14.5f, col(R.color.text_primary), false).apply {
+            setLineSpacing(dp(2f).toFloat(), 1f)
+        }
+
+    private fun infoDivider(): View = View(this).apply {
+        layoutParams = LinearLayout.LayoutParams(MATCH, dp(1f))
+        setBackgroundColor(col(R.color.divider))
+    }
+
+    private fun infoLinkRow(label: String, url: String): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            background = rippleBg(0x00000000, 14f, col(R.color.ripple))
+            setPadding(dp(2f), dp(10f), dp(2f), dp(10f))
+            layoutParams = LinearLayout.LayoutParams(MATCH, WRAP)
+            setOnClickListener { openExternal(url) }
+        }
+        val textCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+        }
+        textCol.addView(styledText(label, 14f, col(R.color.text_primary), true))
+        textCol.addView(
+            styledText(url, 12f, col(R.color.blue), false).apply {
+                setPadding(0, dp(2f), 0, 0)
+                letterSpacing = 0f
+            }
+        )
+        row.addView(textCol)
+        row.addView(
+            styledText("›", 20f, col(R.color.text_muted), false).apply {
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+            }
+        )
+        return row
+    }
+
+    /** 문의 이메일 주소로 메일 앱을 연다. */
+    private fun openEmail() {
+        val intent = Intent(
+            Intent.ACTION_SENDTO,
+            Uri.parse("mailto:" + OpinionRepository.CONTACT_EMAIL)
+        ).apply {
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.contact_email_subject))
+        }
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, R.string.contact_no_email_app, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun showKeyboard() {

@@ -2,6 +2,7 @@ package com.opinionranking.app
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 
 /** 기사 한 건의 메타데이터. 본문은 담지 않는다. */
 data class Opinion(
@@ -48,6 +49,20 @@ object OpinionParser {
     )
 
     val OUTLET_ORDER = listOf("chosun", "joongang", "donga", "khan", "hani")
+
+    /** 뉴스 및 잡지 정책(최근 3개월 이내 콘텐츠)에 맞춰 이 기간보다 오래된 기사는 목록에서 거른다. */
+    const val MAX_AGE_DAYS = 90L
+
+    /** 게재일이 90일 이내인지. 날짜가 비어 있거나 해석할 수 없으면 거르지 않는다. */
+    fun isFresh(publishedDate: String, today: LocalDate = LocalDate.now()): Boolean {
+        if (publishedDate.length < 10) return true
+        return try {
+            val d = LocalDate.parse(publishedDate.substring(0, 10))
+            !d.isBefore(today.minusDays(MAX_AGE_DAYS))
+        } catch (e: Exception) {
+            true
+        }
+    }
 
     private val OUTLET_NAMES = mapOf(
         "chosun" to ("조선일보" to "조선"),
@@ -104,6 +119,8 @@ object OpinionParser {
                 val url = o.optString("url", "")
                 val title = o.optString("title", "")
                 if (!url.startsWith("http") || title.isEmpty()) continue
+                val publishedDate = o.optString("published_date", "")
+                if (!isFresh(publishedDate)) continue
                 val source = o.optString("source", "")
                 val fallback = OUTLET_NAMES[source]
                 val sourceName = o.optString("source_name", "").ifEmpty { fallback?.first ?: source }
@@ -127,7 +144,7 @@ object OpinionParser {
                         url = url,
                         author = o.optString("author", ""),
                         rankType = o.optString("rank_type", ""),
-                        publishedDate = o.optString("published_date", ""),
+                        publishedDate = publishedDate,
                     )
                 )
             }

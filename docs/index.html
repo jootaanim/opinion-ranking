@@ -25,10 +25,20 @@
   a.btn span { display: block; font-weight: 400; font-size: 13px; color: var(--quiet); }
   footer { margin-top: 30px; color: var(--quiet); font-size: 12.5px; text-align: center; }
   code { background: var(--line); border-radius: 6px; padding: 1px 5px; font-size: 13px; }
+  nav.top { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  nav.top a { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 13.5px; font-weight: 600; }
+  nav.top a.current { color: #fff; background: #3182f6; border-color: #3182f6; }
+  h2 .en { color: var(--quiet); font-weight: 500; font-size: 14px; }
+  a.email { font-weight: 800; }
 </style>
 </head>
 <body>
 <main>
+  <nav class="top" aria-label="페이지 안내">
+    <a href="./" class="current">앱 소개</a>
+    <a href="contact.html">문의하기</a>
+    <a href="privacy-policy.html">개인정보처리방침</a>
+  </nav>
   <div class="hero">
     <a class="icon" href="icon-512.png" aria-label="신문 집합소 앱 아이콘">
       <img src="icon-512.png" alt="신문 집합소 앱 아이콘" width="72" height="72">
@@ -58,13 +68,22 @@
     <p>목록은 30분마다 자동으로 갱신됩니다. 데이터: <a href="data/opinions.json"><code>data/opinions.json</code></a></p>
   </div>
 
+  <div class="card" id="contact" style="background:var(--card);border-radius:24px;padding:26px 24px;margin-top:18px">
+    <h2 style="margin-top:0">문의하기 <span class="en">(Contact)</span></h2>
+    <p style="margin:0 0 6px">운영자: <b>psdus</b> — 개인 개발자가 운영하는 뉴스 애그리게이터 앱(언론사 아님)</p>
+    <p style="margin:0 0 6px">이메일: <a class="email" href="mailto:psdus0331@gmail.com">psdus0331@gmail.com</a></p>
+    <p class="muted" style="color:var(--quiet);font-size:13.5px;margin:0 0 10px">앱 오류·기사 표시 오류·정책 문의는 이메일로 보내 주세요. 모든 기사는 원문 언론사·필진·원문 링크를 함께 표시하며, 최근 3개월(90일) 이내 기사만 보여 줍니다.</p>
+    <p style="margin:0"><a href="contact.html">전용 문의 페이지 열기 →</a></p>
+  </div>
+
   <div class="links">
+    <a class="btn" href="contact.html">문의하기 <span>운영자 psdus · 이메일 psdus0331@gmail.com — 전용 문의 페이지</span></a>
     <a class="btn" href="privacy-policy.html">개인정보처리방침 <span>한국어 · English — 앱이 다루는 정보와 외부 링크 안내</span></a>
     <a class="btn" href="data/opinions.json">실시간 사설·칼럼 목록 JSON <span>조선·중앙·동아·경향·한겨레 5대 분야 인기 기사 메타데이터</span></a>
     <a class="btn" href="https://github.com/jootaanim/opinion-ranking">GitHub 저장소 <span>jootaanim/opinion-ranking — 소스와 자동 수집 스크립트</span></a>
   </div>
 
-  <footer>신문 집합소 v1.2.1 · 본 앱은 각 언론사의 공식 페이지로 연결합니다. · 문의: psdus0331@gmail.com</footer>
+  <footer>신문 집합소 v1.2.2 · 본 앱은 각 언론사의 공식 페이지로 연결합니다. · <a href="contact.html">문의하기</a>: psdus0331@gmail.com</footer>
 </main>
 </body>
 </html>

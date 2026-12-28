@@ -373,7 +373,7 @@ fun buildFooter(context: Context, onInfo: () -> Unit): TextView {
         // "앱 정보 · 개인정보처리방침" 링크를 한 줄 더 붙인다.
         val full = SpannableStringBuilder(notice.text)
         full.append("\n\n")
-        val link = "앱 정보 · 개인정보처리방침"
+        val link = context.getString(R.string.contact_footer_link)
         val start = full.length
         full.append(link)
         full.setSpan(ForegroundColorSpan(context.col(R.color.blue)), start, full.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)

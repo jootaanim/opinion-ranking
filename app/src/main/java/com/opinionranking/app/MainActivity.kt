@@ -99,6 +99,17 @@ class MainActivity : AppCompatActivity() {
     private var bannerAdView: AdView? = null
     private var adExtraBottomPx = 0
 
+    // 인앱 결제: 광고 제거 (remove_ads, 1회성 영구 · v1.2.6)
+    private lateinit var billing: BillingManager
+    private var adsRemoved = false
+    private var removeAdsCard: LinearLayout? = null
+    private var removeAdsBadge: TextView? = null
+    private var removeAdsSub: TextView? = null
+    private var removeAdsPriceBtn: TextView? = null
+    private var removeAdsRestoreBtn: TextView? = null
+    private var removeAdsPlayNote: TextView? = null
+    private var removeAdsStatus: TextView? = null
+
     // 인기 탭
     private lateinit var popularContainer: LinearLayout
     private val catTabText = HashMap<String, TextView>()
@@ -145,6 +156,12 @@ class MainActivity : AppCompatActivity() {
         repo = OpinionRepository(this)
         readStore = ReadStore(this)
         bookmarkStore = BookmarkStore(this)
+        adsRemoved = AdFreeStore.isAdFree(this)
+        billing = BillingManager(this, object : BillingManager.Listener {
+            override fun onBillingStateChanged(state: BillingManager.State) {
+                this@MainActivity.onBillingStateChanged(state)
+            }
+        })
 
         root = FrameLayout(this).apply { setBackgroundColor(col(R.color.ground)) }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -209,7 +226,11 @@ class MainActivity : AppCompatActivity() {
         loadInitial()
         showCrashLogIfAny()
         setupBanner()
+        if (billingEnabled()) billing.start()
     }
+
+    /** 스토어용 빌드는 true, 광고 없는 개인용 빌드는 false로 두어 결제 UI를 분리한다. */
+    private fun billingEnabled(): Boolean = resources.getBoolean(R.bool.billing_enabled)
 
     /** 최후 안전망: 지난 실행에서 처리되지 않은 예외가 있었다면 복사 가능한 기록으로 보여 준다. */
     private fun showCrashLogIfAny() {
@@ -253,6 +274,13 @@ class MainActivity : AppCompatActivity() {
      * - Robolectric 테스트 환경에서는 광고 SDK를 부르지 않고, 초기화가 실패해도 앱 화면은 그대로 뜬다.
      */
     private fun setupBanner() {
+        // 광고 제거를 구매했으면(오프라인 캐시 포함) 배너를 새로 불러오지 않는다.
+        if (adsRemoved || AdFreeStore.isAdFree(this)) {
+            adsRemoved = true
+            bannerSlot.visibility = View.GONE
+            applyAdBottomInset(0)
+            return
+        }
         if (isTestEnvironment()) return
         try {
             MobileAds.initialize(this) {}
@@ -265,6 +293,12 @@ class MainActivity : AppCompatActivity() {
                 )
                 adListener = object : AdListener() {
                     override fun onAdLoaded() {
+                        // 로드가 끝나는 사이에 광고 제거를 구매했을 수 있다 — 다시 보이지 않게 차단한다.
+                        if (adsRemoved || AdFreeStore.isAdFree(this@MainActivity)) {
+                            bannerSlot.visibility = View.GONE
+                            applyAdBottomInset(0)
+                            return
+                        }
                         bannerSlot.visibility = View.VISIBLE
                         // 레이아웃이 끝난 뒤 실제 배너 높이만큼 목록 하단 여백을 늘린다.
                         bannerSlot.post { applyAdBottomInset(bannerSlot.height) }
@@ -316,6 +350,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         bannerAdView?.resume()
+        // 앱으로 돌아올 때마다 Play 구매 내역을 다시 확인해 기기 변경·재설치 구매를 자동 복원한다.
+        if (::billing.isInitialized && billingEnabled()) billing.onResume()
     }
 
     override fun onPause() {
@@ -326,7 +362,186 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         bannerAdView?.destroy()
         bannerAdView = null
+        if (::billing.isInitialized) billing.destroy()
         super.onDestroy()
+    }
+
+    // ---------------------------------------------------------------------
+    // 인앱 결제: 광고 제거 (remove_ads)
+    // ---------------------------------------------------------------------
+
+    /** BillingManager 상태가 바뀔 때마다 호출 — 구매 즉시 배너를 숨기고 정보 화면의 결제 카드를 갱신한다. */
+    private fun onBillingStateChanged(state: BillingManager.State) {
+        if (state.adFree && !adsRemoved) {
+            hideBannerForAdFree()
+        } else if (!state.adFree && adsRemoved) {
+            // 환불·취소로 Play 구매 내역이 사라진 것이 확인된 경우 — 광고를 다시 불러온다.
+            adsRemoved = false
+            if (bannerAdView == null) setupBanner()
+        }
+        renderRemoveAdsCard()
+        if (state.status == BillingManager.Status.PURCHASED) {
+            Toast.makeText(this, R.string.remove_ads_status_purchased, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** 광고 제거 구매가 확인되면 배너 영역을 즉시 숨기고 다시 로드되지 않게 막는다. */
+    private fun hideBannerForAdFree() {
+        adsRemoved = true
+        bannerSlot.visibility = View.GONE
+        applyAdBottomInset(0)
+        val ad = bannerAdView
+        if (ad != null) {
+            try {
+                bannerAdContainer.removeView(ad)
+                ad.destroy()
+            } catch (_: Throwable) {
+                // 이미 해제된 AdView 정리는 실패해도 화면을 막지 않는다.
+            }
+        }
+        bannerAdView = null
+    }
+
+    /** 정보 화면의 '광고 제거' 카드 — 구매 전에는 가격 버튼+구매 복원, 구매 후에는 완료 배지. */
+    private fun buildRemoveAdsCard(parent: LinearLayout) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(col(R.color.card), 22f)
+            setPadding(dp(20f), dp(18f), dp(20f), dp(18f))
+        }
+        parent.addView(card, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(12f) })
+        removeAdsCard = card
+
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        card.addView(titleRow, LinearLayout.LayoutParams(MATCH, WRAP))
+        titleRow.addView(
+            styledText(getString(R.string.remove_ads_title), 19f, col(R.color.text_primary), true).apply {
+                letterSpacing = -0.04f
+                layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+            }
+        )
+        val badge = styledText(getString(R.string.remove_ads_done_badge), 12.5f, col(R.color.blue), true, scale = false).apply {
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setPadding(dp(10f), dp(6f), dp(10f), dp(6f))
+            background = rounded(col(R.color.blue_soft), 14f)
+            visibility = View.GONE
+        }
+        titleRow.addView(badge)
+        removeAdsBadge = badge
+
+        val sub = styledText("", 13f, col(R.color.text_secondary), false).apply {
+            setPadding(0, dp(6f), 0, dp(14f))
+            setLineSpacing(dp(2f).toFloat(), 1f)
+        }
+        card.addView(sub)
+        removeAdsSub = sub
+
+        val priceBtn = TextView(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(col(R.color.on_key))
+            typeface = boldTypeface()
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            layoutParams = LinearLayout.LayoutParams(MATCH, dp(50f))
+            background = rippleBg(col(R.color.blue), 16f, col(R.color.ripple))
+            isClickable = true
+            setOnClickListener {
+                if (::billing.isInitialized) billing.buy(this@MainActivity)
+            }
+        }
+        card.addView(priceBtn)
+        removeAdsPriceBtn = priceBtn
+
+        val restoreBtn = TextView(this).apply {
+            text = getString(R.string.remove_ads_restore)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(col(R.color.text_primary))
+            typeface = boldTypeface()
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            layoutParams = LinearLayout.LayoutParams(MATCH, dp(44f)).apply { topMargin = dp(8f) }
+            background = rippleBg(col(R.color.fill), 14f, col(R.color.ripple))
+            isClickable = true
+            setOnClickListener {
+                if (::billing.isInitialized) billing.restore()
+            }
+        }
+        card.addView(restoreBtn)
+        removeAdsRestoreBtn = restoreBtn
+
+        val note = styledText(getString(R.string.remove_ads_play_note), 11.5f, col(R.color.text_muted), false).apply {
+            setPadding(0, dp(10f), 0, 0)
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        card.addView(note)
+        removeAdsPlayNote = note
+
+        val status = styledText("", 12.5f, col(R.color.blue), true).apply {
+            setPadding(0, dp(8f), 0, 0)
+            gravity = Gravity.CENTER_HORIZONTAL
+            visibility = View.GONE
+        }
+        card.addView(status)
+        removeAdsStatus = status
+
+        renderRemoveAdsCard()
+    }
+
+    private fun renderRemoveAdsCard() {
+        val card = removeAdsCard ?: return
+        if (!billingEnabled() || !::billing.isInitialized) {
+            card.visibility = View.GONE
+            return
+        }
+        val st = billing.state
+        val price = st.priceText.ifBlank { AdFreeStore.DEFAULT_PRICE }
+        removeAdsBadge?.visibility = if (st.adFree) View.VISIBLE else View.GONE
+        removeAdsSub?.text = getString(if (st.adFree) R.string.remove_ads_done_sub else R.string.remove_ads_sub)
+        removeAdsPriceBtn?.apply {
+            visibility = if (st.adFree) View.GONE else View.VISIBLE
+            text = getString(R.string.remove_ads_button, price)
+            val enabled = st.status != BillingManager.Status.PURCHASING
+            isEnabled = enabled
+            alpha = if (enabled) 1f else 0.6f
+        }
+        removeAdsRestoreBtn?.apply {
+            val enabled = st.status != BillingManager.Status.PURCHASING && st.status != BillingManager.Status.CONNECTING
+            isEnabled = enabled
+            alpha = if (enabled) 1f else 0.6f
+        }
+        val msg = removeAdsStatusMessage(st)
+        removeAdsStatus?.apply {
+            visibility = if (msg == null) View.GONE else View.VISIBLE
+            text = msg ?: ""
+            setTextColor(col(when (st.status) {
+                BillingManager.Status.PURCHASED,
+                BillingManager.Status.RESTORED,
+                BillingManager.Status.CONNECTED -> R.color.blue
+                BillingManager.Status.CANCELED,
+                BillingManager.Status.RESTORE_EMPTY -> R.color.text_secondary
+                else -> R.color.amber
+            }))
+        }
+    }
+
+    private fun removeAdsStatusMessage(st: BillingManager.State): String? = when (st.status) {
+        BillingManager.Status.IDLE -> null
+        BillingManager.Status.CONNECTING -> getString(R.string.remove_ads_status_connecting)
+        BillingManager.Status.CONNECTED -> getString(R.string.remove_ads_status_connected)
+        BillingManager.Status.UNAVAILABLE -> getString(R.string.remove_ads_status_unavailable)
+        BillingManager.Status.PRODUCT_UNAVAILABLE -> getString(R.string.remove_ads_status_product_unavailable)
+        BillingManager.Status.PURCHASING -> getString(R.string.remove_ads_status_purchasing)
+        BillingManager.Status.PENDING -> getString(R.string.remove_ads_status_pending)
+        BillingManager.Status.PURCHASED -> getString(R.string.remove_ads_status_purchased)
+        BillingManager.Status.RESTORED -> getString(R.string.remove_ads_status_restored)
+        BillingManager.Status.RESTORE_EMPTY -> getString(R.string.remove_ads_status_restore_empty)
+        BillingManager.Status.CANCELED -> getString(R.string.remove_ads_status_canceled)
+        BillingManager.Status.FAILED -> getString(R.string.remove_ads_status_failed)
+        BillingManager.Status.ALREADY_OWNED -> getString(R.string.remove_ads_status_already_owned)
     }
 
     // ---------------------------------------------------------------------
@@ -1479,6 +1694,9 @@ class MainActivity : AppCompatActivity() {
         }
         scroll.addView(content, FrameLayout.LayoutParams(MATCH, WRAP))
 
+        // --- 광고 제거(인앱 결제) 카드 — 개인용 빌드(billing_enabled=false)에는 나오지 않는다 ---
+        if (billingEnabled()) buildRemoveAdsCard(content)
+
         // --- 문의하기 카드 ---
         val contactCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1606,6 +1824,13 @@ class MainActivity : AppCompatActivity() {
         val o = infoOverlay ?: return
         root.removeView(o)
         infoOverlay = null
+        removeAdsCard = null
+        removeAdsBadge = null
+        removeAdsSub = null
+        removeAdsPriceBtn = null
+        removeAdsRestoreBtn = null
+        removeAdsPlayNote = null
+        removeAdsStatus = null
         if (textScaleOverlay == null) {
             root.getChildAt(0)?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         }

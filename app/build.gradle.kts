@@ -37,8 +37,8 @@ android {
         applicationId = "com.opinionranking.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.2.5"
+        versionCode = 12
+        versionName = "1.2.6"
         // Google AdMob 앱 ID (신문 집합소, pub-4656291081553950).
         // AndroidManifest.xml 의 com.google.android.gms.ads.APPLICATION_ID 로 들어간다.
         // 디버그 빌드는 아래 debug 블록에서 Google 공식 테스트 앱 ID로 덮어쓴다.
@@ -103,4 +103,7 @@ dependencies {
     // Google AdMob (하단 배너 광고). 실제 앱 ID·배너 단위 ID는 1.2.1부터 적용된다.
     // 25.x는 Kotlin 2.4 메타데이터로 컴파일되어 이 프로젝트(Kotlin 2.1.21)와 호환되지 않는다 → 24.9.0(최신 24.x 안정판, morning-alarm과 동일).
     implementation("com.google.android.gms:play-services-ads:24.9.0")
+    // Google Play Billing — 1회성 비소모성 '광고 제거'(remove_ads, 3,900원) 인앱 결제 (v1.2.6).
+    // 8.x/9.x는 kotlin-stdlib 2.2/2.3 메타데이터라 Kotlin 2.1.21 부트스트랩과 호환되지 않아 7.1.1(최신 7.x 안정판)을 쓴다.
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
 }

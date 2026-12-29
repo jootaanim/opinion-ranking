@@ -29,7 +29,7 @@
 <main>
   <div class="card">
     <h1>신문 집합소 개인정보처리방침</h1>
-    <p class="muted">시행일: 2026년 12월 25일 · 광고 도입 개정: 2026년 12월 27일 · 문의 페이지 개정: 2026년 12월 28일 · 앱: 신문 집합소 (패키지 <code>com.opinionranking.app</code>)</p>
+    <p class="muted">시행일: 2026년 12월 25일 · 광고 도입 개정: 2026년 12월 27일 · 문의 페이지 개정: 2026년 12월 28일 · 인앱 결제 고지: 2026년 12월 29일 · 앱: 신문 집합소 (패키지 <code>com.opinionranking.app</code>)</p>
     <p>신문 집합소(이하 "앱")은 조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 언론사의 인기 사설과 칼럼 <b>목록(제목·유형·필진·날짜·순위·원문 주소)</b>을 보여 주고, 카드를 누르면 각 언론사의 공식 원문 페이지로 연결하는 안드로이드 앱입니다.
        앱은 회원가입이 없고, 개인정보를 수집하거나 개발자의 서버로 보내지 않습니다. 다만 버전 1.2.1부터 화면 하단에 표시되는 배너 광고는 Google AdMob이 게재하며, 광고 제공을 위해 Google이 광고 식별자 등의 정보를 처리합니다(3항 참고).</p>
 
@@ -56,6 +56,11 @@
         <td>하단 배너 광고(Google AdMob) 게재, 광고 맞춤설정·측정, 부정 클릭 방지</td>
         <td>Google AdMob(Google LLC)이 자체 정책에 따라 처리·보관. 개발자는 이 정보를 받지 않습니다(3항 참고).</td>
       </tr>
+      <tr>
+        <td>광고 제거 인앱 결제 정보(구매 여부, 구매 토큰)</td>
+        <td>광고 제거 구매 확인·자동 복원, 오프라인에서도 광고 숨김 유지</td>
+        <td>결제·영수증은 Google Play가 처리하며, 앱은 구매 여부와 구매 토큰만 기기 내부 저장소(SharedPreferences)에 저장합니다. 개발자의 서버로 보내지 않습니다.</td>
+      </tr>
     </table>
     <p>앱은 위치, 연락처, 카메라, 사진, 주소록, 캘린더 등 다른 권한을 요청하지 않습니다. 광고 식별자(AD_ID)는 하단 배너 광고(Google AdMob)를 위해서만 사용되며, 기기 설정에서 재설정하거나 삭제할 수 있습니다.</p>
 
@@ -72,7 +77,7 @@
         자세한 내용은 <a href="https://docs.github.com/ko/site-policies">GitHub 정책</a> 및 <a href="https://docs.github.com/ko/site-policies/privacy">GitHub 개인정보 보호 고지</a>를 참고하세요.</li>
       <li><b>각 언론사의 공식 웹사이트</b>(조선일보·중앙일보·동아일보·경향신문·한겨레): 카드를 누르면 앱 안의 인앱 브라우저(Android Chrome Custom Tabs) 또는 기기의 기본 브라우저로 해당 언론사의 공식 원문 페이지를 엽니다. 이때 통신은 사용자의 기기와 해당 언론사 사이에 직접 이루어지며, 해당 사이트의 개인정보처리방침과 쿠키 정책이 적용됩니다. 개발자는 사용자가 어떤 기사를 열었는지 알 수 없습니다.</li>
       <li><b>Google AdMob</b>(Google LLC): 화면 하단의 배너 광고를 게재합니다. 광고를 제공하기 위해 Google은 IP 주소에서 추정한 대략적 위치, 기기·앱 정보, 광고 식별자(AD ID), 광고 노출·상호작용 기록을 수집·공유할 수 있으며, 앱을 만들지 않는 한 사용자 개인을 식별하지 않습니다. 자세한 내용은 <a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google의 서비스 이용 정보 사용 안내</a>와 <a href="https://policies.google.com/privacy?hl=ko">Google 개인정보처리방침</a>을 참고하세요.</li>
-      <li><b>Google Play</b>(Google LLC): 앱 배포·설치 정보는 Google의 정책을 따릅니다.</li>
+      <li><b>Google Play</b>(Google LLC): 앱 배포·설치 정보와 <b>광고 제거 인앱 결제</b>(버전 1.2.6부터, 1회성 비소모성 상품 <code>remove_ads</code>)의 결제·영수증·환불 처리를 담당합니다. 결제 수단 정보는 Google Play가 처리하며 개발자는 받지 않습니다.</li>
     </ul>
     <p>앱은 기사 본문을 수집·저장·재배포하지 않으며, 목록에는 제목·유형(사설/칼럼)·필진·날짜·인기 순위·원문 주소 같은 메타데이터만 담습니다.
        버전 1.2.1부터 하단 배너 광고(Google AdMob)가 포함되어 있으며, 분석 도구는 포함되어 있지 않습니다.</p>
@@ -97,7 +102,7 @@
 
     <div class="en">
       <h1 style="font-size:20px">Privacy Policy (English)</h1>
-      <p class="muted">Effective date: 2026-12-25 · Advertising update: 2026-12-27 · App: 신문 집합소 (Sinmun Jiphapso) (<code>com.opinionranking.app</code>)</p>
+      <p class="muted">Effective date: 2026-12-25 · Advertising update: 2026-12-27 · In-app purchase notice: 2026-12-29 · App: 신문 집합소 (Sinmun Jiphapso) (<code>com.opinionranking.app</code>)</p>
       <p>신문 집합소 (Sinmun Jiphapso, the "App") is an Android app that shows a list of the most-read editorials and columns from five Korean newspapers — Chosun Ilbo, JoongAng Ilbo, Dong-A Ilbo, Kyunghyang Shinmun and Hankyoreh — and opens each article's official page on the newspaper's website when a card is tapped.
         The App has no account sign-up and does not collect personal information or send it to a developer server. Since version 1.2.1, however, the banner ad shown at the bottom of the screen is served by Google AdMob, and Google processes information such as the advertising ID to provide ads (see section 3).</p>
 
@@ -107,6 +112,7 @@
         <li><b>Search text and filter choices</b> — used only while filtering the list; not saved.</li>
         <li><b>Connection logs when the list is downloaded</b> (IP address, device/browser information) — GitHub may process these under its own policies when the App fetches the list file from GitHub Pages. The developer does not collect or keep them.</li>
         <li><b>Advertising ID (AD ID), device/app information, approximate location (IP-based), ad impression and interaction records</b> — processed by Google AdMob (Google LLC) under its own policies to serve the bottom banner ad, personalize and measure ads, and prevent invalid traffic. The developer does not receive this information (see section 3).</li>
+        <li><b>Remove-ads in-app purchase information</b> (purchase status, purchase token) — used to confirm and restore the Remove ads purchase and to keep ads hidden while offline. Payment and receipts are processed by Google Play; the App stores only the purchase status and purchase token in private storage on the device (SharedPreferences) and sends neither to a developer server.</li>
       </ul>
       <p>The App does not request location, contacts, camera, photos, calendar or any other permission. The advertising ID (AD_ID) is used only for the bottom banner ad (Google AdMob) and can be reset or deleted in system settings.</p>
 
@@ -122,7 +128,7 @@
         <li><b>GitHub Pages</b> (GitHub, Inc.) — statically hosts the article list JSON. GitHub may process IP addresses, device information and request times under its own policies. See the <a href="https://docs.github.com/en/site-policies">GitHub Site Policy</a> and <a href="https://docs.github.com/en/site-policies/privacy">GitHub Privacy Statement</a>.</li>
         <li><b>Each newspaper's official website</b> (Chosun Ilbo, JoongAng Ilbo, Dong-A Ilbo, Kyunghyang Shinmun, Hankyoreh) — tapping a card opens the article's official page in an in-app browser (Android Chrome Custom Tabs) or your default browser. That communication is directly between your device and the newspaper, and that site's privacy policy and cookie policy apply. The developer cannot see which articles you open.</li>
         <li><b>Google AdMob</b> (Google LLC) — serves the banner ad at the bottom of the screen. To provide ads, Google may collect and share approximate location derived from IP address, device/app information, the advertising ID (AD ID), and ad impression/interaction records, and does not identify an individual unless you create an account. See <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</li>
-        <li><b>Google Play</b> (Google LLC) — distribution and installation information is handled under Google's policies.</li>
+        <li><b>Google Play</b> (Google LLC) — handles app distribution and installation, and since version 1.2.6 processes payment, receipts and refunds for the one-time non-consumable <b>Remove ads</b> in-app purchase (<code>remove_ads</code>). Payment details are handled by Google Play and are not received by the developer.</li>
       </ul>
       <p>The App never collects, stores or redistributes article bodies; the list contains only metadata such as title, type (editorial/column), author, date, popularity rank and original URL.
         Since version 1.2.1 the App includes the bottom banner ad (Google AdMob); it includes no analytics tools.</p>

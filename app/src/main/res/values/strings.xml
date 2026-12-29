@@ -8,7 +8,7 @@
     <string name="link_menu">원문 링크 메뉴</string>
     <string name="footer_notice">본 앱은 각 언론사의 공식 페이지로 연결합니다.\n기사 본문은 저장·제공하지 않으며, 하단 광고는 Google AdMob이 게재합니다.</string>
     <string name="info_title">문의하기 · 앱 정보</string>
-    <string name="info_message">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야를 분야별·신문사별 상위 20건까지 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신되며, 최근 90일(3개월) 이내 게재 기사만 표시합니다.\n• 하단 배너 광고는 Google AdMob이 게재하며, 광고 맞춤설정에 광고 식별자(AD ID)가 사용될 수 있습니다.\n\n버전 1.2.4\n개인정보처리방침은 아래 버튼에서 확인할 수 있습니다.</string>
+    <string name="info_message">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야를 분야별·신문사별 상위 20건까지 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신되며, 최근 90일(3개월) 이내 게재 기사만 표시합니다.\n• 하단 배너 광고는 Google AdMob이 게재하며, 광고 맞춤설정에 광고 식별자(AD ID)가 사용될 수 있습니다.\n\n버전 1.2.5\n개인정보처리방침은 아래 버튼에서 확인할 수 있습니다.</string>
     <string name="contact_title">문의하기 · 앱 정보</string>
     <string name="contact_open">문의하기 · 앱 정보 열기</string>
     <string name="contact_heading">문의하기 (Contact)</string>
@@ -29,7 +29,7 @@
     <string name="contact_about_body">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야를 분야별·신문사별 상위 20건까지 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신되며, 최근 90일(3개월) 이내 게재 기사만 표시합니다.\n• 하단 배너 광고는 Google AdMob이 게재하며, 광고 맞춤설정에 광고 식별자(AD ID)가 사용될 수 있습니다.</string>
     <string name="contact_source_heading">출처 안내</string>
     <string name="contact_source_body">각 기사는 원본 언론사·필진·원문 링크를 함께 표시합니다. 기사의 저작권과 책임은 원본을 작성·게재한 언론사와 필진에게 있습니다.</string>
-    <string name="contact_version">버전 1.2.4 · 개인 개발자 psdus</string>
+    <string name="contact_version">버전 1.2.5 · 개인 개발자 psdus</string>
     <string name="contact_close">닫기</string>
     <string name="contact_footer_link">문의하기 · 앱 정보 · 개인정보처리방침</string>
     <string name="privacy_policy">개인정보처리방침</string>

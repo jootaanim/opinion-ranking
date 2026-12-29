@@ -354,18 +354,22 @@ class MainActivity : AppCompatActivity() {
         }
         titleRow.addView(title)
 
-        // 글씨 크기 조절 버튼 — 탭하면 5단계 프리셋 바텀시트가 열린다.
+        // 글씨 크기 조절 버튼 — '가+' (v1.2.5부터). 탭하면 5단계 프리셋 바텀시트가 열린다.
+        // 내용 너비만큼 늘어나되 최소 40dp 터치 영역을 지키고, 옆 아이콘과 겹치지 않게 한 줄로 둔다.
         val textSizeBtn = TextView(this).apply {
-            text = "가"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            text = "가+"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             typeface = boldTypeface()
             setTextColor(col(R.color.text_secondary))
             gravity = Gravity.CENTER
             includeFontPadding = false
             letterSpacing = 0f
+            maxLines = 1
+            setPadding(dp(6f), 0, dp(6f), 0)
+            minWidth = dp(40f)
             background = rippleBg(0x00000000, 20f, col(R.color.ripple))
             contentDescription = getString(R.string.text_size_open)
-            layoutParams = LinearLayout.LayoutParams(dp(40f), dp(40f))
+            layoutParams = LinearLayout.LayoutParams(WRAP, dp(40f))
             setOnClickListener { showTextScaleSheet() }
         }
         titleRow.addView(textSizeBtn)
@@ -1608,7 +1612,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------------
-    // 글씨 크기 조절 (5단계 프리셋, 기본 '크게')
+    // 글씨 크기 조절 (5단계 프리셋 1.00×~1.60×, 기본 '보통' 1.15×)
     // ---------------------------------------------------------------------
 
     /** 카테고리 탭 글씨 — 배율을 곱하되 탭 너비를 넘지 않도록 최대 크기를 맞춘다(자동 축소). */
@@ -1651,7 +1655,7 @@ class MainActivity : AppCompatActivity() {
         scroll.scrollTo(target, 0)
     }
 
-    /** 헤더 '가' 버튼 또는 저장 탭 선택 줄에서 글씨 크기를 바꾼다 — 현재 화면에 즉시 반영된다. */
+    /** 헤더 '가+' 버튼 또는 저장 탭 선택 줄에서 글씨 크기를 바꾼다 — 현재 화면에 즉시 반영된다. */
     private fun selectTextScale(level: TextScale.Level) {
         val changed = TextScale.current(this) != level
         if (changed) {
@@ -1674,7 +1678,7 @@ class MainActivity : AppCompatActivity() {
         updateFontScaleRow()
     }
 
-    /** 헤더의 '가' 버튼으로 여는 작은 바텀시트 — 5단계 즉시 전환과 미리보기 문구. */
+    /** 헤더의 '가+' 버튼으로 여는 작은 바텀시트 — 5단계 즉시 전환과 미리보기 문구. */
     private fun showTextScaleSheet() {
         if (textScaleOverlay != null) return
         if (infoOverlay != null) closeInfo()

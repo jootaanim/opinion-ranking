@@ -37,8 +37,8 @@ android {
         applicationId = "com.opinionranking.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.2.3"
+        versionCode = 10
+        versionName = "1.2.4"
         // Google AdMob 앱 ID (신문 집합소, pub-4656291081553950).
         // AndroidManifest.xml 의 com.google.android.gms.ads.APPLICATION_ID 로 들어간다.
         // 디버그 빌드는 아래 debug 블록에서 Google 공식 테스트 앱 ID로 덮어쓴다.

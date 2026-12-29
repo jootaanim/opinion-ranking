@@ -354,7 +354,7 @@ class MainActivity : AppCompatActivity() {
         }
         titleRow.addView(title)
 
-        // 글씨 크기 조절 버튼 — 탭하면 4단계 프리셋 바텀시트가 열린다.
+        // 글씨 크기 조절 버튼 — 탭하면 5단계 프리셋 바텀시트가 열린다.
         val textSizeBtn = TextView(this).apply {
             text = "가"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
@@ -815,6 +815,10 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         fontScroll.addView(fontScalePills, FrameLayout.LayoutParams(WRAP, WRAP))
+        // 저장 탭이 처음 배치되거나 칩 너비가 바뀔 때 지금 고른 칩이 보이도록 다시 맞춘다.
+        val resyncPills = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scrollSelectedFontPillIntoView() }
+        fontScroll.addOnLayoutChangeListener(resyncPills)
+        fontScalePills.addOnLayoutChangeListener(resyncPills)
         updateFontScaleRow()
 
         val infoFoot = LinearLayout(this).apply {
@@ -1604,7 +1608,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------------
-    // 글씨 크기 조절 (4단계 프리셋)
+    // 글씨 크기 조절 (5단계 프리셋, 기본 '크게')
     // ---------------------------------------------------------------------
 
     /** 카테고리 탭 글씨 — 배율을 곱하되 탭 너비를 넘지 않도록 최대 크기를 맞춘다(자동 축소). */
@@ -1632,6 +1636,19 @@ class MainActivity : AppCompatActivity() {
             )
         }
         fontScaleCurrent?.text = cur.label + " ›"
+        // 가장 크게처럼 칩 줄이 화면보다 길어지면, 지금 고른 칩이 보이도록 가로 스크롤을 맞춘다.
+        fontScalePills.post { scrollSelectedFontPillIntoView() }
+    }
+
+    /** 저장 탭 '글씨 크기' 칩 줄을 지금 고른 칩이 화면 안에 오도록 가로 스크롤한다. */
+    private fun scrollSelectedFontPillIntoView() {
+        if (!::fontScalePills.isInitialized) return
+        val scroll = fontScalePills.parent as? HorizontalScrollView ?: return
+        val viewport = scroll.width
+        val selectedView = fontScalePills.getChildAt(TextScale.current(this).ordinal) ?: return
+        if (viewport <= 0 || selectedView.width <= 0) return
+        val target = (selectedView.left - (viewport - selectedView.width) / 2).coerceAtLeast(0)
+        scroll.scrollTo(target, 0)
     }
 
     /** 헤더 '가' 버튼 또는 저장 탭 선택 줄에서 글씨 크기를 바꾼다 — 현재 화면에 즉시 반영된다. */
@@ -1657,7 +1674,7 @@ class MainActivity : AppCompatActivity() {
         updateFontScaleRow()
     }
 
-    /** 헤더의 '가' 버튼으로 여는 작은 바텀시트 — 4단계 즉시 전환과 미리보기 문구. */
+    /** 헤더의 '가' 버튼으로 여는 작은 바텀시트 — 5단계 즉시 전환과 미리보기 문구. */
     private fun showTextScaleSheet() {
         if (textScaleOverlay != null) return
         if (infoOverlay != null) closeInfo()
@@ -1706,18 +1723,21 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        // 4단계 프리셋 — 2×2 선택 칸. 탭하면 즉시 적용된다.
+        // 5단계 프리셋 — 2 + 2 + 1 배치(1행 작게·보통, 2행 크게·아주 크게, 3행 가장 크게 전체 폭).
+        // 탭하면 즉시 적용된다. 5단계가 360dp 화면에서도 잘리지 않게 3행으로 나눈다.
         textScaleOptionViews.clear()
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         sheet.addView(grid, LinearLayout.LayoutParams(MATCH, WRAP))
         val levels = TextScale.Level.entries
-        for (rowIdx in 0 until 2) {
+        var levelIdx = 0
+        for (rowIdx in 0 until 3) {
+            val cols = if (rowIdx < 2) 2 else 1
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             grid.addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply {
                 if (rowIdx > 0) topMargin = dp(8f)
             })
-            for (colIdx in 0 until 2) {
-                val level = levels[rowIdx * 2 + colIdx]
+            for (colIdx in 0 until cols) {
+                val level = levels[levelIdx++]
                 val cell = styledText(level.label, 14f, col(R.color.text_secondary), true).apply {
                     gravity = Gravity.CENTER
                     setPadding(dp(8f), dp(11f), dp(8f), dp(11f))

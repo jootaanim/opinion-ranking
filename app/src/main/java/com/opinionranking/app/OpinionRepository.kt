@@ -27,7 +27,7 @@ class OpinionRepository(context: Context) {
             useCaches = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Cache-Control", "no-cache")
-            setRequestProperty("User-Agent", "OpinionRanking-Android/1.2.3")
+            setRequestProperty("User-Agent", "OpinionRanking-Android/1.2.4")
         }
         try {
             val code = conn.responseCode

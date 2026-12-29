@@ -34,7 +34,7 @@ fun highlightText(text: String, query: String): CharSequence {
 
 /**
  * 순위 카드(2~20위). 왼쪽 순위 숫자 + 메타(신문사·유형·날짜·배지) + 제목 + 북마크 + ›.
- * 토스 스타일: 흰 카드(20dp), 읽은 카드는 #F7F8FA 에 회색 텍스트 + ✓ 읽음 칩.
+ * 카드 스타일: 흰 카드(20dp), 읽은 카드는 #F7F8FA 에 회색 텍스트 + ✓ 읽음 칩.
  */
 class CompactCardView(context: Context) : LinearLayout(context) {
 
@@ -68,7 +68,7 @@ class CompactCardView(context: Context) : LinearLayout(context) {
         rankView.apply {
             layoutParams = LinearLayout.LayoutParams(context.dp(40f), LinearLayout.LayoutParams.WRAP_CONTENT)
             gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f)
+            scaledSp(23f)
             typeface = context.boldTypeface()
             letterSpacing = -0.04f
             includeFontPadding = false
@@ -96,7 +96,7 @@ class CompactCardView(context: Context) : LinearLayout(context) {
         metaRow.addView(dot)
 
         sourceView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            scaledSp(11.5f)
             typeface = context.boldTypeface()
             includeFontPadding = false
             maxLines = 1
@@ -104,16 +104,19 @@ class CompactCardView(context: Context) : LinearLayout(context) {
         metaRow.addView(sourceView)
 
         metaView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            scaledSp(11.5f)
             includeFontPadding = false
             maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             letterSpacing = -0.01f
             setPadding(context.dp(4f), 0, 0, 0)
+            // 남는 너비를 모두 쓰고 넘치면 말줄임 — 큰 글씨에서도 배지·북마크와 겹치지 않는다.
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         metaRow.addView(metaView)
 
         rankTypeBadge.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            scaledSp(10f)
             typeface = context.boldTypeface()
             includeFontPadding = false
             setPadding(context.dp(5f), context.dp(1f), context.dp(5f), context.dp(1f))
@@ -125,7 +128,7 @@ class CompactCardView(context: Context) : LinearLayout(context) {
 
         readBadge.apply {
             text = "✓ 읽음"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+            scaledSp(9.5f)
             typeface = context.boldTypeface()
             includeFontPadding = false
             setPadding(context.dp(5f), context.dp(2f), context.dp(5f), context.dp(2f))
@@ -136,7 +139,7 @@ class CompactCardView(context: Context) : LinearLayout(context) {
         metaRow.addView(readBadge)
 
         titleView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            scaledSp(14.5f)
             typeface = context.boldTypeface()
             letterSpacing = -0.03f
             setLineSpacing(0f, 1.18f)
@@ -276,7 +279,7 @@ class HeroCardView(context: Context) : LinearLayout(context) {
 
         badge.apply {
             text = "🔥 지금 가장 많이 읽히는 글"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            scaledSp(11.5f)
             typeface = context.boldTypeface()
             setTextColor(0xFFFFFFFF.toInt())
             includeFontPadding = false
@@ -293,7 +296,7 @@ class HeroCardView(context: Context) : LinearLayout(context) {
             text = "1"
             layoutParams = LinearLayout.LayoutParams(context.dp(30f), context.dp(30f))
             gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            scaledSp(15f)
             typeface = context.boldTypeface()
             setTextColor(context.col(R.color.blue))
             includeFontPadding = false
@@ -302,7 +305,7 @@ class HeroCardView(context: Context) : LinearLayout(context) {
         topRow.addView(rankBall)
 
         titleView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            scaledSp(18f)
             typeface = context.boldTypeface()
             letterSpacing = -0.035f
             setLineSpacing(0f, 1.32f)
@@ -330,7 +333,7 @@ class HeroCardView(context: Context) : LinearLayout(context) {
         metaRow.addView(dot)
 
         sourceView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            scaledSp(12.5f)
             typeface = context.boldTypeface()
             includeFontPadding = false
             maxLines = 1
@@ -338,15 +341,18 @@ class HeroCardView(context: Context) : LinearLayout(context) {
         metaRow.addView(sourceView)
 
         metaView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            scaledSp(12.5f)
             includeFontPadding = false
             maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             setPadding(context.dp(4f), 0, 0, 0)
+            // 남는 너비를 모두 쓰고 넘치면 말줄임 — 큰 글씨에서도 배지·북마크와 겹치지 않는다.
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         metaRow.addView(metaView)
 
         rankTypeBadge.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            scaledSp(10f)
             typeface = context.boldTypeface()
             includeFontPadding = false
             setPadding(context.dp(5f), context.dp(1f), context.dp(5f), context.dp(1f))
@@ -358,7 +364,7 @@ class HeroCardView(context: Context) : LinearLayout(context) {
 
         readBadge.apply {
             text = "✓ 읽음"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+            scaledSp(9.5f)
             typeface = context.boldTypeface()
             includeFontPadding = false
             setPadding(context.dp(5f), context.dp(2f), context.dp(5f), context.dp(2f))
@@ -367,8 +373,6 @@ class HeroCardView(context: Context) : LinearLayout(context) {
             }
         }
         metaRow.addView(readBadge)
-
-        metaRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
 
         bookmarkBtn.apply {
             layoutParams = LinearLayout.LayoutParams(context.dp(32f), context.dp(32f)).apply { marginEnd = context.dp(4f) }

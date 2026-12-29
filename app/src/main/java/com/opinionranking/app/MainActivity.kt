@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.Gravity
@@ -30,6 +31,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.widget.AppCompatTextView
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -74,6 +76,12 @@ class MainActivity : AppCompatActivity() {
     private var fetching = false
     private var offline = false
     private var infoOverlay: View? = null
+
+    // 글씨 크기 조절 (헤더 버튼 · 저장 탭 선택 줄 · 바텀시트)
+    private lateinit var fontScalePills: LinearLayout
+    private var fontScaleCurrent: TextView? = null
+    private var textScaleOverlay: View? = null
+    private val textScaleOptionViews = ArrayList<Pair<TextScale.Level, TextView>>()
 
     // 공통 뷰
     private lateinit var root: FrameLayout
@@ -156,11 +164,13 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (infoOverlay != null) {
-                    closeInfo()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                when {
+                    textScaleOverlay != null -> closeTextScaleSheet()
+                    infoOverlay != null -> closeInfo()
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
                 }
             }
         })
@@ -320,7 +330,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------------
-    // UI 구성 (토스 스타일)
+    // UI 구성 (밝고 둥근 카드 스타일)
     // ---------------------------------------------------------------------
 
     private fun buildHeader(parent: LinearLayout) {
@@ -336,12 +346,29 @@ class MainActivity : AppCompatActivity() {
         }
         header.addView(titleRow)
 
-        val title = styledText("신문 집합소", 23f, col(R.color.text_primary), true).apply {
+        val title = styledText("신문 집합소", 23f, col(R.color.text_primary), true, scale = false).apply {
             letterSpacing = -0.045f
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
         }
         titleRow.addView(title)
+
+        // 글씨 크기 조절 버튼 — 탭하면 4단계 프리셋 바텀시트가 열린다.
+        val textSizeBtn = TextView(this).apply {
+            text = "가"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            typeface = boldTypeface()
+            setTextColor(col(R.color.text_secondary))
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            letterSpacing = 0f
+            background = rippleBg(0x00000000, 20f, col(R.color.ripple))
+            contentDescription = getString(R.string.text_size_open)
+            layoutParams = LinearLayout.LayoutParams(dp(40f), dp(40f))
+            setOnClickListener { showTextScaleSheet() }
+        }
+        titleRow.addView(textSizeBtn)
 
         val searchBtn = ImageButton(this).apply {
             setImageResource(R.drawable.ic_search_outline)
@@ -417,7 +444,11 @@ class MainActivity : AppCompatActivity() {
                 isClickable = true
                 layoutParams = LinearLayout.LayoutParams(0, MATCH, 1f)
             }
-            val tv = styledText(cat.name, 15f, col(R.color.text_muted), false).apply {
+            // 카테고리 탭 글씨 — 배율을 곱하되 탭 너비를 넘으면 자동으로 줄여 잘림을 막는다.
+            val tv = AppCompatTextView(this).apply {
+                text = cat.name
+                setTextColor(col(R.color.text_muted))
+                typeface = mediumTypeface()
                 gravity = Gravity.CENTER
                 maxLines = 1
                 letterSpacing = -0.03f
@@ -444,6 +475,7 @@ class MainActivity : AppCompatActivity() {
             catTabText[cat.key] = tv
             catTabIndicator[cat.key] = indicator
         }
+        updateCatTabSizes()
 
         val divider = View(this).apply { setBackgroundColor(col(R.color.divider)) }
         tabsWrap.addView(divider, LinearLayout.LayoutParams(MATCH, dp(1f)))
@@ -699,12 +731,18 @@ class MainActivity : AppCompatActivity() {
         }
         savedContainer.addView(topRow)
 
+        // 글씨가 커져도 잘리지 않게 가로 스크롤 안에 둔다.
+        val segScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+        }
         savedSegmentRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
         }
-        topRow.addView(savedSegmentRow)
+        segScroll.addView(savedSegmentRow, FrameLayout.LayoutParams(WRAP, WRAP))
+        topRow.addView(segScroll)
 
         savedResetBtn = styledText("읽음 기록 지우기", 12.5f, col(R.color.blue), true).apply {
             setPadding(dp(10f), dp(8f), dp(4f), dp(8f))
@@ -738,6 +776,46 @@ class MainActivity : AppCompatActivity() {
             onLongPress = { item, anchor -> showLinkMenu(item, anchor) },
         )
         savedRecycler.adapter = savedAdapter
+
+        // --- 글씨 크기 선택 줄 (저장 탭 하단) ---
+        val fontCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(col(R.color.card), 18f)
+            setPadding(dp(14f), dp(8f), dp(14f), dp(10f))
+        }
+        savedContainer.addView(fontCard, LinearLayout.LayoutParams(MATCH, WRAP).apply {
+            setMargins(dp(16f), dp(4f), dp(16f), dp(4f))
+        })
+        val fontHead = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            background = rippleBg(0x00000000, 12f, col(R.color.ripple))
+            setOnClickListener { showTextScaleSheet() }
+        }
+        fontCard.addView(fontHead, LinearLayout.LayoutParams(MATCH, WRAP))
+        fontHead.addView(
+            styledText(getString(R.string.text_size), 12.5f, col(R.color.text_primary), true).apply {
+                layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+            }
+        )
+        fontScaleCurrent = styledText("", 12f, col(R.color.blue), true).apply {
+            setPadding(dp(8f), dp(6f), dp(2f), dp(6f))
+        }
+        fontHead.addView(fontScaleCurrent)
+
+        val fontScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            layoutParams = LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(6f) }
+        }
+        fontCard.addView(fontScroll)
+        fontScalePills = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fontScroll.addView(fontScalePills, FrameLayout.LayoutParams(WRAP, WRAP))
+        updateFontScaleRow()
 
         val infoFoot = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1032,7 +1110,7 @@ class MainActivity : AppCompatActivity() {
         val bg = col(if (selected) R.color.chip_selected_bg else R.color.chip_bg)
         return TextView(this).apply {
             this.text = text
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+            scaledSp(sizeSp)
             setTextColor(col(if (selected) R.color.chip_selected_text else R.color.chip_text))
             typeface = if (selected) boldTypeface() else mediumTypeface()
             gravity = Gravity.CENTER
@@ -1433,7 +1511,7 @@ class MainActivity : AppCompatActivity() {
         }
         emailCol.addView(infoLabel(getString(R.string.contact_email_label)))
         emailCol.addView(
-            styledText(OpinionRepository.CONTACT_EMAIL, 18f, col(R.color.blue), true).apply {
+            styledText(OpinionRepository.CONTACT_EMAIL, 18f, col(R.color.blue), true, scale = false).apply {
                 setPadding(0, dp(3f), 0, 0)
                 letterSpacing = 0f
             }
@@ -1520,7 +1598,187 @@ class MainActivity : AppCompatActivity() {
         val o = infoOverlay ?: return
         root.removeView(o)
         infoOverlay = null
-        root.getChildAt(0)?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        if (textScaleOverlay == null) {
+            root.getChildAt(0)?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // 글씨 크기 조절 (4단계 프리셋)
+    // ---------------------------------------------------------------------
+
+    /** 카테고리 탭 글씨 — 배율을 곱하되 탭 너비를 넘지 않도록 최대 크기를 맞춘다(자동 축소). */
+    private fun updateCatTabSizes() {
+        val factor = TextScale.factor(this)
+        val maxSp = kotlin.math.ceil(15f * factor).toInt().coerceIn(12, 24)
+        for ((_, tv) in catTabText) {
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f * factor)
+            if (tv is AppCompatTextView) {
+                tv.setAutoSizeTextTypeUniformWithConfiguration(10, maxSp, 1, TypedValue.COMPLEX_UNIT_SP)
+            }
+        }
+    }
+
+    /** 저장 탭의 '글씨 크기' 선택 줄을 현재 설정에 맞게 다시 그린다. */
+    private fun updateFontScaleRow() {
+        if (!::fontScalePills.isInitialized) return
+        val cur = TextScale.current(this)
+        fontScalePills.removeAllViews()
+        for (level in TextScale.Level.entries) {
+            fontScalePills.addView(
+                makePill(level.label, level == cur, 12f, 32) {
+                    selectTextScale(level)
+                }
+            )
+        }
+        fontScaleCurrent?.text = cur.label + " ›"
+    }
+
+    /** 헤더 '가' 버튼 또는 저장 탭 선택 줄에서 글씨 크기를 바꾼다 — 현재 화면에 즉시 반영된다. */
+    private fun selectTextScale(level: TextScale.Level) {
+        val changed = TextScale.current(this) != level
+        if (changed) {
+            TextScale.set(this, level)
+            applyTextScaleEverywhere()
+        }
+        styleTextScaleOptions()
+    }
+
+    /** 등록된 모든 TextView 크기를 새 배율로 즉시 다시 적용하고 현재 탭을 다시 그린다. */
+    private fun applyTextScaleEverywhere() {
+        applyTextScale(root)
+        popularAdapter.notifyDataSetChanged()
+        outletAdapter.notifyDataSetChanged()
+        outletDetailAdapter.notifyDataSetChanged()
+        searchAdapter.notifyDataSetChanged()
+        savedAdapter.notifyDataSetChanged()
+        refreshCurrentTab()
+        updateCatTabSizes()
+        updateFontScaleRow()
+    }
+
+    /** 헤더의 '가' 버튼으로 여는 작은 바텀시트 — 4단계 즉시 전환과 미리보기 문구. */
+    private fun showTextScaleSheet() {
+        if (textScaleOverlay != null) return
+        if (infoOverlay != null) closeInfo()
+        val overlay = FrameLayout(this).apply {
+            setBackgroundColor(0x66000000)
+            isClickable = true
+            setOnClickListener { closeTextScaleSheet() }
+        }
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(col(R.color.card), 24f)
+            setPadding(dp(20f), dp(12f), dp(20f), dp(18f))
+            isClickable = true
+        }
+        overlay.addView(
+            sheet,
+            FrameLayout.LayoutParams(MATCH, WRAP).apply { gravity = Gravity.BOTTOM }
+        )
+
+        val handle = View(this).apply { background = rounded(col(R.color.divider), 2f) }
+        sheet.addView(handle, LinearLayout.LayoutParams(dp(40f), dp(4f)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(10f)
+        })
+
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        sheet.addView(titleRow, LinearLayout.LayoutParams(MATCH, WRAP))
+        titleRow.addView(
+            styledText(getString(R.string.text_size_sheet_title), 18f, col(R.color.text_primary), true).apply {
+                letterSpacing = -0.04f
+                layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f)
+            }
+        )
+        val close = styledText(getString(R.string.text_size_done), 13f, col(R.color.blue), true, scale = false).apply {
+            setPadding(dp(12f), dp(8f), dp(2f), dp(8f))
+            isClickable = true
+            setOnClickListener { closeTextScaleSheet() }
+        }
+        titleRow.addView(close)
+        sheet.addView(
+            styledText(getString(R.string.text_size_sheet_sub), 12.5f, col(R.color.text_secondary), false).apply {
+                setPadding(0, dp(2f), 0, dp(12f))
+            }
+        )
+
+        // 4단계 프리셋 — 2×2 선택 칸. 탭하면 즉시 적용된다.
+        textScaleOptionViews.clear()
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        sheet.addView(grid, LinearLayout.LayoutParams(MATCH, WRAP))
+        val levels = TextScale.Level.entries
+        for (rowIdx in 0 until 2) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            grid.addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply {
+                if (rowIdx > 0) topMargin = dp(8f)
+            })
+            for (colIdx in 0 until 2) {
+                val level = levels[rowIdx * 2 + colIdx]
+                val cell = styledText(level.label, 14f, col(R.color.text_secondary), true).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8f), dp(11f), dp(8f), dp(11f))
+                    layoutParams = LinearLayout.LayoutParams(0, WRAP, 1f).apply {
+                        if (colIdx > 0) marginStart = dp(8f)
+                    }
+                    isClickable = true
+                    setOnClickListener { selectTextScale(level) }
+                }
+                row.addView(cell)
+                textScaleOptionViews.add(level to cell)
+            }
+        }
+
+        // 미리보기 — 현재 배율이 즉시 반영된다.
+        val preview = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(col(R.color.fill), 16f)
+            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
+        }
+        sheet.addView(preview, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(14f) })
+        preview.addView(
+            styledText(getString(R.string.text_size_preview_label), 11f, col(R.color.text_muted), true).apply {
+                letterSpacing = 0.02f
+            }
+        )
+        preview.addView(
+            styledText(getString(R.string.text_size_preview_title), 15f, col(R.color.text_primary), true).apply {
+                setPadding(0, dp(4f), 0, dp(4f))
+                setLineSpacing(dp(2f).toFloat(), 1.1f)
+            }
+        )
+        preview.addView(
+            styledText(getString(R.string.text_size_preview_meta), 11.5f, col(R.color.text_muted), false)
+        )
+
+        textScaleOverlay = overlay
+        root.addView(overlay, FrameLayout.LayoutParams(MATCH, MATCH))
+        root.getChildAt(0)?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        styleTextScaleOptions()
+        applyTextScale(overlay)
+    }
+
+    private fun styleTextScaleOptions() {
+        val cur = TextScale.current(this)
+        for ((level, tv) in textScaleOptionViews) {
+            val selected = level == cur
+            tv.background = rippleBg(col(if (selected) R.color.blue else R.color.fill), 14f, col(R.color.ripple))
+            tv.setTextColor(col(if (selected) R.color.on_key else R.color.text_secondary))
+            tv.typeface = if (selected) boldTypeface() else mediumTypeface()
+        }
+    }
+
+    private fun closeTextScaleSheet() {
+        val o = textScaleOverlay ?: return
+        root.removeView(o)
+        textScaleOverlay = null
+        textScaleOptionViews.clear()
+        if (infoOverlay == null) {
+            root.getChildAt(0)?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
     }
 
     private fun infoLabel(text: String): TextView =

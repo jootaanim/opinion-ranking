@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 라이트 모드 — 토스 스타일 (mockup_toss.png 기준) -->
+    <!-- 라이트 모드 — 밝은 카드 테마 -->
     <color name="ground">#F2F4F6</color>
     <color name="card">#FFFFFF</color>
     <color name="card_read">#F7F8FA</color>

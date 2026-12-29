@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 글씨 크기 배율을 적용할 TextView의 기준 sp 값을 담는 태그 키 -->
+    <item name="tag_text_base_sp" type="id" />
+</resources>

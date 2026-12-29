@@ -202,7 +202,7 @@ class OutletCardView(context: Context) : LinearLayout(context) {
         top.addView(dot)
 
         nameView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            scaledSp(17f)
             typeface = context.boldTypeface()
             setTextColor(context.col(R.color.text_primary))
             letterSpacing = -0.03f
@@ -213,7 +213,7 @@ class OutletCardView(context: Context) : LinearLayout(context) {
         top.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
 
         countView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            scaledSp(12.5f)
             setTextColor(context.col(R.color.text_muted))
             includeFontPadding = false
         }
@@ -230,7 +230,7 @@ class OutletCardView(context: Context) : LinearLayout(context) {
         top.addView(chevron)
 
         countsView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            scaledSp(12.5f)
             setTextColor(context.col(R.color.text_secondary))
             includeFontPadding = false
             letterSpacing = -0.01f
@@ -241,7 +241,7 @@ class OutletCardView(context: Context) : LinearLayout(context) {
         addView(countsView)
 
         warnView.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            scaledSp(11.5f)
             setTextColor(context.col(R.color.amber))
             includeFontPadding = false
             visibility = GONE
@@ -324,7 +324,7 @@ class OutletDetailAdapter(
                 }
                 tv.setTextColor(ctx.col(R.color.text_primary))
                 tv.setTypeface(ctx.boldTypeface())
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                tv.scaledSp(16f)
                 tv.letterSpacing = -0.04f
                 tv.includeFontPadding = false
                 tv.setPadding(ctx.dp(4f), ctx.dp(16f), ctx.dp(4f), ctx.dp(8f))
@@ -362,7 +362,7 @@ class OutletDetailAdapter(
 fun buildFooter(context: Context, onInfo: () -> Unit): TextView {
     val notice = TextView(context).apply {
         text = context.getString(R.string.footer_notice)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+        scaledSp(11.5f)
         setTextColor(context.col(R.color.text_muted))
         gravity = Gravity.CENTER
         includeFontPadding = false
@@ -388,7 +388,7 @@ fun buildFooter(context: Context, onInfo: () -> Unit): TextView {
 
 fun buildNotice(context: Context): TextView = TextView(context).apply {
     text = context.getString(R.string.notice_empty)
-    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+    scaledSp(14.5f)
     setTextColor(context.col(R.color.text_muted))
     gravity = Gravity.CENTER
     setLineSpacing(context.dp(4f).toFloat(), 1f)

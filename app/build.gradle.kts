@@ -37,8 +37,8 @@ android {
         applicationId = "com.opinionranking.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.2.7"
+        versionCode = 14
+        versionName = "1.2.8"
         // Google AdMob 앱 ID (신문 집합소, pub-4656291081553950).
         // AndroidManifest.xml 의 com.google.android.gms.ads.APPLICATION_ID 로 들어간다.
         // 디버그 빌드는 아래 debug 블록에서 Google 공식 테스트 앱 ID로 덮어쓴다.
@@ -83,6 +83,24 @@ android {
     buildFeatures {
         viewBinding = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                test.jvmArgs("-Xmx1024m")
+                test.maxHeapSize = System.getenv("TEST_MAX_HEAP")?.takeIf { it.isNotBlank() } ?: "2g"
+                // 이 작업 환경(오프라인 Robolectric 캐시)에서만 적용되는 설정 — GitHub Actions 등 일반 환경에서는 건너뛴다.
+                val tmpDir = File("/workspace/tmp/jt")
+                if (tmpDir.isDirectory) test.systemProperty("java.io.tmpdir", tmpDir.absolutePath)
+                val offlineDir = File("/workspace/.m2/repository/org/robolectric/android-all-instrumented/15-robolectric-14663667-2-i7")
+                if (offlineDir.isDirectory && File("/workspace/.m2").isDirectory) {
+                    test.systemProperty("user.home", "/workspace")
+                    test.systemProperty("robolectric.offline", "true")
+                    test.systemProperty("robolectric.dependency.dir", offlineDir.absolutePath)
+                }
+            }
+        }
+    }
 }
 
 kotlin {
@@ -103,8 +121,8 @@ dependencies {
     // Google AdMob (하단 배너 광고). 실제 앱 ID·배너 단위 ID는 1.2.1부터 적용된다.
     // 25.x는 Kotlin 2.4 메타데이터로 컴파일되어 이 프로젝트(Kotlin 2.1.21)와 호환되지 않는다 → 24.9.0(최신 24.x 안정판, morning-alarm과 동일).
     implementation("com.google.android.gms:play-services-ads:24.9.0")
-    // Google Play Billing — 1회성 비소모성 '광고 제거'(remove_ads, 3,900원) 인앱 결제 (v1.2.6).
-    // v1.2.7: Play Console 이 7.1.1 을 거부(8.0.0 이상 요구)해 8.3.0 으로 올린다.
-    // 8.3.0 은 morning-alarm playstore 브랜치(커밋 04dd863, Kotlin 2.1.21)와 같은 조합으로 호환 확인.
-    implementation("com.android.billingclient:billing-ktx:8.3.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core:1.6.1")
 }

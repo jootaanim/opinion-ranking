@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- 광고 제거 인앱 결제(remove_ads) 사용 여부. 스토어용은 true, 광고 없는 개인용 빌드는 false 로 둔다. -->
-    <bool name="billing_enabled">true</bool>
-</resources>

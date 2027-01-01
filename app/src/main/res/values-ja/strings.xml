@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Share app · Developer's other apps (v1.2.8) -->
+    <string name="share_card_heading">アプリ共有・開発者</string>
+    <string name="share_card_sub">このアプリを友人に紹介したり、開発者の他のアプリを見たりできます。</string>
+    <string name="share_app_button">アプリを共有</string>
+    <string name="open_developer_apps_button">開発者の他のアプリを見る</string>
+    <string name="share_app_chooser_title">アプリを共有</string>
+    <string name="share_app_message">%1$s — 5つの新聞の人気社説・コラムを一か所にまとめて見られるアプリ\n%2$s</string>
+    <string name="share_app_not_found">共有できるアプリがありません。</string>
+    <string name="open_link_failed">このリンクを開けるアプリがありません。</string>
+</resources>

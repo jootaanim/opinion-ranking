@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Share app · Developer's other apps (v1.2.8) -->
+    <string name="share_card_heading">分享應用程式・開發者</string>
+    <string name="share_card_sub">可以向親友介紹這個應用程式，或瀏覽開發者的其他應用程式。</string>
+    <string name="share_app_button">分享應用程式</string>
+    <string name="open_developer_apps_button">查看開發者的其他應用程式</string>
+    <string name="share_app_chooser_title">分享應用程式</string>
+    <string name="share_app_message">%1$s — 匯集五家報紙熱門社論與專欄的應用程式\n%2$s</string>
+    <string name="share_app_not_found">沒有可以分享的應用程式。</string>
+    <string name="open_link_failed">沒有可以開啟此連結的應用程式。</string>
+</resources>

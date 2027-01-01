@@ -2,24 +2,13 @@
 <resources>
     <string name="app_name">신문 집합소</string>
 
-    <!-- In-app purchase: Remove ads (remove_ads, one-time non-consumable · v1.2.6) -->
-    <string name="remove_ads_title">Remove ads</string>
-    <string name="remove_ads_sub">One purchase removes ads permanently for this Google account. If you reinstall the app, use Restore purchase to bring it back.</string>
-    <string name="remove_ads_button">Remove ads · %1$s</string>
-    <string name="remove_ads_done_badge">Ads removed ✓</string>
-    <string name="remove_ads_done_sub">Ads are no longer shown.</string>
-    <string name="remove_ads_restore">Restore purchase</string>
-    <string name="remove_ads_play_note">Payment is processed through Google Play.</string>
-    <string name="remove_ads_status_connecting">Connecting to Google Play…</string>
-    <string name="remove_ads_status_connected">Connected to Google Play.</string>
-    <string name="remove_ads_status_unavailable">Google Play is not available right now. Please try again shortly.</string>
-    <string name="remove_ads_status_product_unavailable">The remove-ads item could not be loaded. Please try again shortly.</string>
-    <string name="remove_ads_status_purchasing">Opening the payment screen…</string>
-    <string name="remove_ads_status_pending">Your payment is pending approval. Ads will disappear once approved.</string>
-    <string name="remove_ads_status_purchased">Ads removed.</string>
-    <string name="remove_ads_status_restored">Purchase restored.</string>
-    <string name="remove_ads_status_restore_empty">No purchase to restore was found.</string>
-    <string name="remove_ads_status_canceled">Purchase canceled.</string>
-    <string name="remove_ads_status_failed">The purchase could not be completed. Please try again shortly.</string>
-    <string name="remove_ads_status_already_owned">You already own this item. Loading your purchase…</string>
+    <!-- Share app · Developer's other apps (v1.2.8) -->
+    <string name="share_card_heading">Share · Developer</string>
+    <string name="share_card_sub">Tell others about this app or browse the developer\'s other apps.</string>
+    <string name="share_app_button">Share app</string>
+    <string name="open_developer_apps_button">See developer\'s other apps</string>
+    <string name="share_app_chooser_title">Share app</string>
+    <string name="share_app_message">%1$s — Popular editorials and columns from five Korean newspapers in one place\n%2$s</string>
+    <string name="share_app_not_found">No app available to share with.</string>
+    <string name="open_link_failed">No app available to open this link.</string>
 </resources>

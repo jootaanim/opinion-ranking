@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Share app · Developer's other apps (v1.2.8) -->
+    <string name="share_card_heading">Teilen · Entwickler</string>
+    <string name="share_card_sub">Empfiehl diese App weiter oder sieh dir andere Apps des Entwicklers an.</string>
+    <string name="share_app_button">App teilen</string>
+    <string name="open_developer_apps_button">Weitere Apps des Entwicklers</string>
+    <string name="share_app_chooser_title">App teilen</string>
+    <string name="share_app_message">%1$s — Beliebte Leitartikel und Kolumnen aus fünf koreanischen Zeitungen an einem Ort\n%2$s</string>
+    <string name="share_app_not_found">Keine App zum Teilen gefunden.</string>
+    <string name="open_link_failed">Keine App zum Öffnen dieses Links gefunden.</string>
+</resources>

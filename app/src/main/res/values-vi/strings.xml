@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Share app · Developer's other apps (v1.2.8) -->
+    <string name="share_card_heading">Chia sẻ · Nhà phát triển</string>
+    <string name="share_card_sub">Giới thiệu ứng dụng này cho mọi người hoặc xem các ứng dụng khác của nhà phát triển.</string>
+    <string name="share_app_button">Chia sẻ ứng dụng</string>
+    <string name="open_developer_apps_button">Xem ứng dụng khác của nhà phát triển</string>
+    <string name="share_app_chooser_title">Chia sẻ ứng dụng</string>
+    <string name="share_app_message">%1$s — Tổng hợp các bài xã luận và chuyên mục nổi bật của năm tờ báo Hàn Quốc tại một nơi\n%2$s</string>
+    <string name="share_app_not_found">Không có ứng dụng nào để chia sẻ.</string>
+    <string name="open_link_failed">Không có ứng dụng nào để mở liên kết này.</string>
+</resources>

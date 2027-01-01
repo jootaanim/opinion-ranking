@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Share app · Developer's other apps (v1.2.8) -->
+    <string name="share_card_heading">Compartir · Desarrollador</string>
+    <string name="share_card_sub">Recomienda esta app a tus conocidos o explora otras apps del desarrollador.</string>
+    <string name="share_app_button">Compartir app</string>
+    <string name="open_developer_apps_button">Ver otras apps del desarrollador</string>
+    <string name="share_app_chooser_title">Compartir app</string>
+    <string name="share_app_message">%1$s — Editoriales y columnas populares de cinco diarios surcoreanos en un solo lugar\n%2$s</string>
+    <string name="share_app_not_found">No hay ninguna app disponible para compartir.</string>
+    <string name="open_link_failed">No hay ninguna app disponible para abrir este enlace.</string>
+</resources>

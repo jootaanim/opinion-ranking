@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Share app · Developer's other apps (v1.2.8) -->
+    <string name="share_card_heading">Bagikan · Pengembang</string>
+    <string name="share_card_sub">Beri tahu orang lain tentang aplikasi ini atau lihat aplikasi lain dari pengembang.</string>
+    <string name="share_app_button">Bagikan aplikasi</string>
+    <string name="open_developer_apps_button">Lihat aplikasi lain dari pengembang</string>
+    <string name="share_app_chooser_title">Bagikan aplikasi</string>
+    <string name="share_app_message">%1$s — Editorial dan kolom populer dari lima surat kabar Korea di satu tempat\n%2$s</string>
+    <string name="share_app_not_found">Tidak ada aplikasi untuk membagikan.</string>
+    <string name="open_link_failed">Tidak ada aplikasi untuk membuka tautan ini.</string>
+</resources>

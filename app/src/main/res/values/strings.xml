@@ -8,7 +8,7 @@
     <string name="link_menu">원문 링크 메뉴</string>
     <string name="footer_notice">본 앱은 각 언론사의 공식 페이지로 연결합니다.\n기사 본문은 저장·제공하지 않으며, 하단 광고는 Google AdMob이 게재합니다.</string>
     <string name="info_title">문의하기 · 앱 정보</string>
-    <string name="info_message">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야를 분야별·신문사별 상위 20건까지 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신되며, 최근 90일(3개월) 이내 게재 기사만 표시합니다.\n• 하단 배너 광고는 Google AdMob이 게재하며, 광고 맞춤설정에 광고 식별자(AD ID)가 사용될 수 있습니다.\n• 광고 제거는 Google Play 인앱 결제(1회성)로 구매할 수 있으며, 결제·영수증은 Google Play가 처리합니다.\n\n버전 1.2.7\n개인정보처리방침은 아래 버튼에서 확인할 수 있습니다.</string>
+    <string name="info_message">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야를 분야별·신문사별 상위 20건까지 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신되며, 최근 90일(3개월) 이내 게재 기사만 표시합니다.\n• 하단 배너 광고는 Google AdMob이 게재하며, 광고 맞춤설정에 광고 식별자(AD ID)가 사용될 수 있습니다.\n\n버전 1.2.8\n개인정보처리방침은 아래 버튼에서 확인할 수 있습니다.</string>
     <string name="contact_title">문의하기 · 앱 정보</string>
     <string name="contact_open">문의하기 · 앱 정보 열기</string>
     <string name="contact_heading">문의하기 (Contact)</string>
@@ -26,10 +26,10 @@
     <string name="contact_website_label">앱 소개 웹사이트</string>
     <string name="contact_privacy_label">개인정보처리방침</string>
     <string name="contact_about_heading">앱 소개</string>
-    <string name="contact_about_body">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야를 분야별·신문사별 상위 20건까지 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신되며, 최근 90일(3개월) 이내 게재 기사만 표시합니다.\n• 하단 배너 광고는 Google AdMob이 게재하며, 광고 맞춤설정에 광고 식별자(AD ID)가 사용될 수 있습니다.\n• 광고 제거는 Google Play 인앱 결제(1회성)로 구매할 수 있으며, 결제·영수증은 Google Play가 처리합니다.</string>
+    <string name="contact_about_body">조선일보·중앙일보·동아일보·경향신문·한겨레 다섯 신문의 정치·경제·사회·문화예술·칼럼 분야를 분야별·신문사별 상위 20건까지 한 곳에서 모아 봅니다.\n\n• 목록에는 제목·유형(사설/칼럼)·필진·날짜·순위·원문 주소만 담습니다.\n• 카드를 누르면 각 언론사의 공식 원문 페이지가 열립니다.\n• 기사 본문은 수집·저장·제공하지 않습니다.\n• 목록은 30분마다 자동으로 갱신되며, 최근 90일(3개월) 이내 게재 기사만 표시합니다.\n• 하단 배너 광고는 Google AdMob이 게재하며, 광고 맞춤설정에 광고 식별자(AD ID)가 사용될 수 있습니다.</string>
     <string name="contact_source_heading">출처 안내</string>
     <string name="contact_source_body">각 기사는 원본 언론사·필진·원문 링크를 함께 표시합니다. 기사의 저작권과 책임은 원본을 작성·게재한 언론사와 필진에게 있습니다.</string>
-    <string name="contact_version">버전 1.2.7 · 개인 개발자 psdus</string>
+    <string name="contact_version">버전 1.2.8 · 개인 개발자 psdus</string>
     <string name="contact_close">닫기</string>
     <string name="contact_footer_link">문의하기 · 앱 정보 · 개인정보처리방침</string>
     <string name="privacy_policy">개인정보처리방침</string>
@@ -75,24 +75,13 @@
     <!-- 광고: AdMob 배너 광고 단위 banner_main (1.2.1부터 실제 AdMob ID, 앱 ID는 AndroidManifest.xml) -->
     <string name="admob_banner_unit_id" translatable="false">ca-app-pub-4656291081553950/6601237099</string>
 
-    <!-- 인앱 결제: 광고 제거 (remove_ads, 1회성 비소모성 · v1.2.6) -->
-    <string name="remove_ads_title">광고 제거</string>
-    <string name="remove_ads_sub">한 번 결제하면 이 Google 계정에서 광고가 영구히 사라져요. 앱을 다시 설치해도 구매 복원으로 되살릴 수 있어요.</string>
-    <string name="remove_ads_button">광고 제거 · %1$s</string>
-    <string name="remove_ads_done_badge">광고 제거 완료 ✓</string>
-    <string name="remove_ads_done_sub">광고가 더 이상 표시되지 않아요.</string>
-    <string name="remove_ads_restore">구매 복원</string>
-    <string name="remove_ads_play_note">결제는 Google Play 스토어를 통해 진행돼요.</string>
-    <string name="remove_ads_status_connecting">Google Play 스토어에 연결하는 중…</string>
-    <string name="remove_ads_status_connected">Google Play 스토어에 연결됐어요.</string>
-    <string name="remove_ads_status_unavailable">Google Play 스토어에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.</string>
-    <string name="remove_ads_status_product_unavailable">지금은 광고 제거 상품을 불러올 수 없어요. 잠시 후 다시 시도해 주세요.</string>
-    <string name="remove_ads_status_purchasing">결제 화면을 여는 중…</string>
-    <string name="remove_ads_status_pending">결제를 승인하고 있어요. 승인되면 광고가 자동으로 사라져요.</string>
-    <string name="remove_ads_status_purchased">광고 제거가 완료됐어요.</string>
-    <string name="remove_ads_status_restored">기존 구매를 복원했어요.</string>
-    <string name="remove_ads_status_restore_empty">복원할 구매 내역이 없어요.</string>
-    <string name="remove_ads_status_canceled">결제가 취소됐어요.</string>
-    <string name="remove_ads_status_failed">결제를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.</string>
-    <string name="remove_ads_status_already_owned">이미 구매한 상품이에요. 구매 내역을 불러오는 중…</string>
+    <!-- 앱 공유하기 · 개발자의 다른 앱 보기 (v1.2.8) -->
+    <string name="share_card_heading">앱 공유 · 개발자</string>
+    <string name="share_card_sub">지인에게 앱을 알리거나 개발자의 다른 앱을 둘러볼 수 있어요.</string>
+    <string name="share_app_button">앱 공유하기</string>
+    <string name="open_developer_apps_button">개발자의 다른 앱 보기</string>
+    <string name="share_app_chooser_title">앱 공유하기</string>
+    <string name="share_app_message">%1$s — 다섯 신문의 인기 사설·칼럼을 한곳에서 모아 보는 앱\n%2$s</string>
+    <string name="share_app_not_found">공유할 수 있는 앱이 없어요.</string>
+    <string name="open_link_failed">링크를 열 수 있는 앱이 없어요.</string>
 </resources>

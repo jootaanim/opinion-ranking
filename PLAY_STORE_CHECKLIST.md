@@ -1,12 +1,12 @@
 # Google Play 스토어 출시 준비 목록 — 신문 집합소 (`com.opinionranking.app`)
 
-현재 저장소의 CI(`android.yml`)는 **Debug APK**(기본 디버그 키 서명)를 빌드하고, 로컬에서는 고정 업로드 키 `newspaper-hub-upload.jks`로 서명한 **Release APK**(`v1.2.7`, versionCode 13)를 빌드합니다. 키 파일과 비밀번호는 저장소 밖(`downloads/opinion-ranking-keystore/`)에만 둡니다.
+현재 저장소의 CI(`android.yml`)는 **Debug APK**(기본 디버그 키 서명)를 빌드하고, 로컬에서는 고정 업로드 키 `newspaper-hub-upload.jks`로 서명한 **Release APK**(`v1.2.8`, versionCode 14)를 빌드합니다. 키 파일과 비밀번호는 저장소 밖(`downloads/opinion-ranking-keystore/`)에만 둡니다.
 Play 스토어에 올리려면 아래 순서로 진행합니다.
 
 ## 이미 준비된 것
 
 - [x] 앱 패키지 ID `com.opinionranking.app` — 한 번 업로드하면 변경 불가
-- [x] `versionCode 13` / `versionName 1.2.7` (v1.2.7: Google Play Billing `7.1.1` → `8.3.0` 업그레이드 — Play Console 8.0.0 이상 요구 대응, `QueryProductDetailsResult`·`oneTimePurchaseOfferDetailsList`·offerToken·`enableAutoServiceReconnection()`, 기능 변화 없음; v1.2.6: 인앱 결제 `광고 제거` `remove_ads` — 1회성 영구, 기본 표시가 ₩3,900, 구매 복원, 구매 즉시 배너 숨김·재로드 차단, `광고 제거 완료 ✓` 배지; v1.2.5: 글씨 크기 5단계 1.00×~1.60× — 0.85× '작게' 삭제, 기본값 `보통`(1.15×), `가장 크게`(1.60×) 추가, 헤더 `가+` 버튼; v1.2.4: 글씨 크기 5단계 확장 — 기본값 `크게`(1.15×), `가장 크게`(1.45×) 추가, 바텀시트 2+2+1 배치; v1.2.3: 글씨 크기 조절 — 헤더 `가` 버튼 바텀시트·저장 탭 선택 줄·SharedPreferences 저장; v1.2.2: 인앱 문의하기 화면·전용 문의 페이지 `https://jootaanim.github.io/opinion-ranking/contact.html`·90일 이내 기사만 표시)
+- [x] `versionCode 14` / `versionName 1.2.8` (v1.2.8: 문의하기 · 앱 정보 화면 맨 위에 `앱 공유하기`·`개발자의 다른 앱 보기` 버튼 추가(10개 언어), 인앱 결제 제거(무료 + AdMob 광고 전용); v1.2.5: 글씨 크기 5단계 1.00×~1.60× — 0.85× '작게' 삭제, 기본값 `보통`(1.15×), `가장 크게`(1.60×) 추가, 헤더 `가+` 버튼; v1.2.4: 글씨 크기 5단계 확장 — 기본값 `크게`(1.15×), `가장 크게`(1.45×) 추가, 바텀시트 2+2+1 배치; v1.2.3: 글씨 크기 조절 — 헤더 `가` 버튼 바텀시트·저장 탭 선택 줄·SharedPreferences 저장; v1.2.2: 인앱 문의하기 화면·전용 문의 페이지 `https://jootaanim.github.io/opinion-ranking/contact.html`·90일 이내 기사만 표시)
 - [x] 앱 이름 `신문 집합소`
 - [x] 런처 아이콘: 블루 레이어(적응형 배경 그라디언트 + 카드 전경 + 모노크롬 레이어, 레거시 원형·정사각 PNG), 스토어용 `docs/icon-512.png`
 - [x] 업로드 서명 키 `newspaper-hub-upload.jks`(RSA 2048, 10,000일) 생성·`downloads/opinion-ranking-keystore/`에 보관(저장소 미포함). 업로드 인증서: `upload_certificate.pem`
@@ -77,8 +77,8 @@ Play 스토어에 올리려면 아래 순서로 진행합니다.
 - [x] `play-services-ads:24.9.0` 의존성·하단 배너(하단 탭 바로 위) 추가, 디버그는 Google 테스트 ID / 릴리스는 실제 ID
 - [x] `app-ads.txt`는 이미 `https://jootaanim.github.io/app-ads.txt`에 게시되어 있음(Play Console 스토어 등록정보의 웹사이트를 `https://jootaanim.github.io/`로 설정 필요)
 - [x] 개인정보처리방침에 AdMob·광고 식별자 항목 추가
-- [ ] Play Console 데이터 안전 양식에 광고 ID·데이터 항목(인앱 결제 포함) 반영 후 새 버전(`versionCode 13`/`1.2.7`)으로 업데이트 제출
-- [ ] Play Console → 수익 창출 → 인앱 상품에 **`remove_ads`**(1회성, ₩3,900) 상품 생성·활성화(결제 프로필·정산 계좌·세무 정보 등록 후 가능)
+- [ ] Play Console 데이터 안전 양식에 광고 ID·데이터 항목 반영 후 새 버전(`versionCode 14`/`1.2.8`)으로 업데이트 제출
+- [x] 인앱 결제 없음 — 무료 + AdMob 광고 전용(수익 창출 → 인앱 상품 등록 불필요)
 
 ## 참고
 

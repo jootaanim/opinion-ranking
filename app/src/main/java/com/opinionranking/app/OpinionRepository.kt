@@ -27,7 +27,7 @@ class OpinionRepository(context: Context) {
             useCaches = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Cache-Control", "no-cache")
-            setRequestProperty("User-Agent", "OpinionRanking-Android/1.2.7")
+            setRequestProperty("User-Agent", "OpinionRanking-Android/1.2.8")
         }
         try {
             val code = conn.responseCode
@@ -55,6 +55,10 @@ class OpinionRepository(context: Context) {
         const val CONTACT_URL = "https://jootaanim.github.io/opinion-ranking/contact.html"
         const val WEBSITE_URL = "https://jootaanim.github.io/opinion-ranking/"
         const val CONTACT_EMAIL = "psdus0331@gmail.com"
+        // 앱 공유하기 — Google Play 스토어 앱 페이지
+        const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.opinionranking.app"
+        // 개발자의 다른 앱 보기 — 개발자 GitHub Pages
+        const val DEVELOPER_URL = "https://jootaanim.github.io/"
 
         private const val PREFS = "opinion_cache"
         private const val KEY_JSON = "json"

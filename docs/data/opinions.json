@@ -1,6 +1,6 @@
 {
-  "updated_at": 1798887475,
-  "updated_at_kst": "2027-01-02 19:57",
+  "updated_at": 1798887641,
+  "updated_at_kst": "2027-01-02 20:00",
   "categories": [
     {
       "key": "politics",
@@ -36,7 +36,7 @@
         "culture": 20,
         "column": 20
       },
-      "updated_at": 1798887475,
+      "updated_at": 1798887641,
       "status": "ok"
     },
     {
@@ -51,7 +51,7 @@
         "culture": 20,
         "column": 16
       },
-      "updated_at": 1798887475,
+      "updated_at": 1798887641,
       "status": "ok"
     },
     {
@@ -66,7 +66,7 @@
         "culture": 20,
         "column": 20
       },
-      "updated_at": 1798887475,
+      "updated_at": 1798887641,
       "status": "ok"
     },
     {
@@ -81,7 +81,7 @@
         "culture": 20,
         "column": 20
       },
-      "updated_at": 1798887475,
+      "updated_at": 1798887641,
       "status": "ok"
     },
     {
@@ -96,7 +96,7 @@
         "culture": 20,
         "column": 19
       },
-      "updated_at": 1798887475,
+      "updated_at": 1798887641,
       "status": "ok"
     }
   ],
@@ -4834,26 +4834,12 @@
       "published_date": "2027-01-02"
     },
     {
-      "id": "khan-495a0a6f87",
-      "source": "khan",
-      "source_name": "경향신문",
-      "source_short": "경향",
-      "category": "society",
-      "rank": 3,
-      "type": "기사",
-      "title": "에스컬레이터 줄줄이 넘어진 어르신들···몸으로 받아낸 ‘지하철 의인’ 이용종씨",
-      "url": "https://www.khan.co.kr/article/202701011131001",
-      "author": "",
-      "rank_type": "실시간",
-      "published_date": "2027-01-01"
-    },
-    {
       "id": "khan-9368f593d8",
       "source": "khan",
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 4,
+      "rank": 3,
       "type": "기사",
       "title": "새해 첫 주말 강추위에 서해안 많은 눈…일요일 밤 수도권 최대 7&#13213;",
       "url": "https://www.khan.co.kr/article/202701020942001/",
@@ -4867,7 +4853,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 5,
+      "rank": 4,
       "type": "기사",
       "title": "[단독]공소청 출범 후 첫 전문검사 18명 인증···“수사권 줄었지만 전문성 수요는 여전”",
       "url": "https://www.khan.co.kr/article/202701020600091/",
@@ -4881,7 +4867,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 6,
+      "rank": 5,
       "type": "기사",
       "title": "[단독]계절노동자 인신매매 묵인해왔나···“한국 가려면 땅문서 맡겨야”",
       "url": "https://www.khan.co.kr/article/202701020600081/",
@@ -4895,7 +4881,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 7,
+      "rank": 6,
       "type": "기사",
       "title": "[속보] 서울역 진입하던 KTX, 선로 무단진입자와 접촉해 정차···1명 병원 이송",
       "url": "https://www.khan.co.kr/article/202701012316001/",
@@ -4909,7 +4895,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 8,
+      "rank": 7,
       "type": "기사",
       "title": "새해 첫날부터 전기가 ‘뚝’···대구·경북 정전 잇따라, 주민 큰 불편",
       "url": "https://www.khan.co.kr/article/202701012222001/",
@@ -4923,7 +4909,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 9,
+      "rank": 8,
       "type": "기사",
       "title": "제주 해안 기름유출 방제 성산리까지 확대…제2보급센터 설치 추진",
       "url": "https://www.khan.co.kr/article/202701011952001/",
@@ -4937,7 +4923,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 10,
+      "rank": 9,
       "type": "기사",
       "title": "공소청, ‘검찰 캐비닛’ 논란 디넷 폐쇄···신규 증거 등록 중단",
       "url": "https://www.khan.co.kr/article/202701011816001/",
@@ -4951,7 +4937,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 11,
+      "rank": 10,
       "type": "기사",
       "title": "“점심 200인분 쏠게요” 김장훈, 기름 닦으러 제주도로 날아갔다",
       "url": "https://www.khan.co.kr/article/202701011748001/",
@@ -4965,7 +4951,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 12,
+      "rank": 11,
       "type": "기사",
       "title": "‘세무냥이’, 여친·가족에게 구글·AI 계정 20여개 빌려 시험 부정행위 활용",
       "url": "https://www.khan.co.kr/article/202701011640001/",
@@ -4979,7 +4965,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 13,
+      "rank": 12,
       "type": "기사",
       "title": "마지막 날까지 끊이지 않은 ‘여성살해’…새해에는 더 안전해질 수 있을까",
       "url": "https://www.khan.co.kr/article/202701011632001/",
@@ -4993,7 +4979,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 14,
+      "rank": 13,
       "type": "기사",
       "title": "새해 첫날 경복궁 찾은 시민들···한복 입고 기념사진 찰칵 [정동길 옆 사진관]",
       "url": "https://www.khan.co.kr/article/202701011616001/",
@@ -5007,7 +4993,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 15,
+      "rank": 14,
       "type": "기사",
       "title": "‘834억 손실 위기’ 충남대·공주대, 두 차례 부결에도 통합신청서 강행",
       "url": "https://www.khan.co.kr/article/202701011528001/",
@@ -5021,7 +5007,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 16,
+      "rank": 15,
       "type": "기사",
       "title": "“해수부장관이 왜···” 첫 부산공동어시장 초매식 참석에 수산업계 들썩",
       "url": "https://www.khan.co.kr/article/202701011446001/",
@@ -5035,7 +5021,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 17,
+      "rank": 16,
       "type": "기사",
       "title": "생활임금·농민수당 높은 금액으로 일원화···전남광주, 본격 제도 통합",
       "url": "https://www.khan.co.kr/article/202701011346001/",
@@ -5049,7 +5035,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 18,
+      "rank": 17,
       "type": "기사",
       "title": "등록금 동결 기조 깨지자…사립대 등록금 의존율 다시 50%",
       "url": "https://www.khan.co.kr/article/202701011313001/",
@@ -5063,7 +5049,7 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 19,
+      "rank": 18,
       "type": "기사",
       "title": "내시경 시술 필요한 소아·교통사고 당한 임산부 태우고 200~300&#13214;···구급대원, ‘의료대란’을 증언하다",
       "url": "https://www.khan.co.kr/article/202701011251001/",
@@ -5077,11 +5063,25 @@
       "source_name": "경향신문",
       "source_short": "경향",
       "category": "society",
-      "rank": 20,
+      "rank": 19,
       "type": "기사",
       "title": "8년간 집에서 일한 학습지 상담교사, 프리랜서일까 노동자일까",
       "url": "https://www.khan.co.kr/article/202701011224001/",
       "author": "김남희 기자",
+      "rank_type": "최신",
+      "published_date": "2027-01-01"
+    },
+    {
+      "id": "khan-ceec9fc400",
+      "source": "khan",
+      "source_name": "경향신문",
+      "source_short": "경향",
+      "category": "society",
+      "rank": 20,
+      "type": "기사",
+      "title": "제주 한림항 어선 2척서 불···4시간 만에 큰 불길 잡혀",
+      "url": "https://www.khan.co.kr/article/202701011145001/",
+      "author": "김창효 선임기자",
       "rank_type": "최신",
       "published_date": "2027-01-01"
     },
